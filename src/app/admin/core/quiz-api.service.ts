@@ -171,11 +171,11 @@ export class QuizApi {
   }
 
   /**
-   * Quiz solo ouvert : nouveaux prix, prime et nombre de questions, pour les parties
+   * Quiz solo ouvert : nouveaux prix, prime, nombre de questions et temps par question, pour les parties
    * lancees ensuite. Estimation perdante : 409 SOLO_TERMS_UNPROFITABLE sauf confirmation.
    */
   changeSoloTerms(id: number, terms: { entryPriceCredits: number; prizeHtg: number; questionsPerGame: number;
-    confirmUnprofitable: boolean }): Observable<Quiz> {
+    questionDurationSeconds: number; confirmUnprofitable: boolean }): Observable<Quiz> {
     return this.http.put<Quiz>(`${this.base}/solo/${id}/terms`, terms);
   }
 

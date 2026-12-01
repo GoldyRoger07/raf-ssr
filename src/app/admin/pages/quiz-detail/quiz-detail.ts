@@ -392,6 +392,7 @@ export default class QuizDetail implements OnInit {
   protected termsPrice: number | null = null;
   protected termsPrize: number | null = null;
   protected termsQuestions: number | null = null;
+  protected termsSeconds: number | null = null;
   /** Bilan estime avec les valeurs en cours de saisie. */
   protected readonly termsPreview = signal<SoloEconomics | null>(null);
   private readonly termsInput = new Subject<void>();
@@ -405,6 +406,7 @@ export default class QuizDetail implements OnInit {
     this.termsPrice = q.ticketPriceCredits;
     this.termsPrize = q.soloPrizeHtg ?? null;
     this.termsQuestions = q.questionsPerGame;
+    this.termsSeconds = q.questionDurationSeconds;
     this.termsPreview.set(null);
     if (!this.termsPreviewWired) {
       this.termsPreviewWired = true;
@@ -420,12 +422,13 @@ export default class QuizDetail implements OnInit {
 
   protected termsValid(): boolean {
     return this.termsPrice != null && this.termsPrice >= 0 && !!this.termsPrize && this.termsPrize >= 1
-      && !!this.termsQuestions && this.termsQuestions >= 1;
+      && !!this.termsQuestions && this.termsQuestions >= 1
+      && !!this.termsSeconds && this.termsSeconds >= 3 && this.termsSeconds <= 300;
   }
 
   protected termsDirty(q: Quiz): boolean {
     return this.termsPrice !== q.ticketPriceCredits || this.termsPrize !== q.soloPrizeHtg
-      || this.termsQuestions !== q.questionsPerGame;
+      || this.termsQuestions !== q.questionsPerGame || this.termsSeconds !== q.questionDurationSeconds;
   }
 
   private refreshTermsPreview(): void {
@@ -449,6 +452,7 @@ export default class QuizDetail implements OnInit {
       entryPriceCredits: this.termsPrice!,
       prizeHtg: this.termsPrize!,
       questionsPerGame: this.termsQuestions!,
+      questionDurationSeconds: this.termsSeconds!,
       confirmUnprofitable,
     };
     const questionsChanged = terms.questionsPerGame !== q.questionsPerGame;

@@ -63,8 +63,8 @@
         }
         @case ('RUNNING') {
           @if (q.gameMode === 'SOLO') {
-            <p-button label="Prix, prime, questions" icon="pi pi-sliders-h" severity="secondary" [outlined]="true" [loading]="busy()"
-                      pTooltip="Change le prix d'une partie, la prime du sans-faute ou le nombre de questions, pour les prochaines parties."
+            <p-button label="Prix, prime, questions, temps" icon="pi pi-sliders-h" severity="secondary" [outlined]="true" [loading]="busy()"
+                      pTooltip="Change le prix d'une partie, la prime du sans-faute, le nombre de questions ou le temps par question, pour les prochaines parties."
                       tooltipPosition="bottom" (onClick)="openTerms()" />
             <p-button label="Ajouter les nouvelles questions" icon="pi pi-plus-circle" severity="secondary" [outlined]="true" [loading]="busy()"
                       pTooltip="Ajoute au vivier les questions publiees dans le sujet depuis l'ouverture du quiz. Aucune question n'est retiree." tooltipPosition="bottom"
@@ -399,15 +399,15 @@
   }
 
   <!-- Dialogue : repartition par difficulte (solo) -->
-  <p-dialog header="Prix, prime et nombre de questions" [(visible)]="termsOpen" [modal]="true" [style]="{ width: '44rem' }"
+  <p-dialog header="Prix, prime, questions et temps" [(visible)]="termsOpen" [modal]="true" [style]="{ width: '44rem' }"
             [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
     @if (quiz(); as q) {
       <p class="mb-4 text-sm text-slate-600 dark:text-slate-300">
         Les nouvelles valeurs valent des la <strong>prochaine partie</strong>. Les parties deja jouees et celles en cours
-        gardent leur prix, leur prime et leurs questions. Un joueur qui avait l'ancien prix a l'ecran est prevenu avant
+        gardent leur prix, leur prime, leurs questions et leur temps. Un joueur qui avait les anciennes regles a l'ecran est prevenu avant
         d'etre debite. Le disjoncteur de rentabilite repart de zero.
       </p>
-      <div class="grid gap-4 sm:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-2">
         <label class="flex flex-col gap-1 text-sm">
           Prix d'une partie (credits)
           <p-inputnumber [(ngModel)]="termsPrice" (ngModelChange)="termsChanged()" [min]="0" [showButtons]="true" inputStyleClass="w-full" />
@@ -422,6 +422,11 @@
           Questions par partie
           <p-inputnumber [(ngModel)]="termsQuestions" (ngModelChange)="termsChanged()" [min]="1" [max]="200" [showButtons]="true" inputStyleClass="w-full" />
           <span class="text-xs text-slate-500">Actuel : {{ q.questionsPerGame }} · vivier de {{ q.poolSize }}</span>
+        </label>
+        <label class="flex flex-col gap-1 text-sm">
+          Temps par question (secondes)
+          <p-inputnumber [(ngModel)]="termsSeconds" [min]="3" [max]="300" [showButtons]="true" inputStyleClass="w-full" />
+          <span class="text-xs text-slate-500">Actuel : {{ q.questionDurationSeconds }} s (3 a 300) · le classement est garde</span>
         </label>
       </div>
       @if (termsQuestions && termsQuestions !== q.questionsPerGame) {
