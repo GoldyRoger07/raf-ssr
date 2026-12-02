@@ -120,6 +120,11 @@
       <p-toggleswitch [(ngModel)]="pinned" />
       <span>Epinglee <span class="text-xs text-slate-500">(affichee en tete du fil, marquee « A la une »)</span></span>
     </label>
+    @if (editing(); as current) {
+      @if (current.published) {
+        <community-panel type="NEWS" [targetId]="current.id" />
+      }
+    }
     @if (formError(); as message) {
       <p-message severity="error" [text]="message" />
     }

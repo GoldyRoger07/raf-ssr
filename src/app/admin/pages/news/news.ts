@@ -17,6 +17,7 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { Subject, debounceTime } from 'rxjs';
 
 import { MediaPicker } from '../../components/media-picker/media-picker';
+import { CommunityPanel } from '../../components/community-panel/community-panel';
 import { AdminApi } from '../../core/admin-api.service';
 import { errorMessage } from '../../core/api';
 import { HaitiDatePipe } from '../../core/format';
@@ -47,6 +48,7 @@ const PAGE_SIZE = 20;
     TextareaModule,
     ToggleSwitchModule,
     MediaPicker,
+    CommunityPanel,
     HaitiDatePipe,
   ],
   templateUrl: './news.html',

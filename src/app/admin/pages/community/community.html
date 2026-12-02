@@ -1,0 +1,298 @@
+<p-confirmdialog />
+
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold">Communaute</h1>
+  <p class="text-sm text-slate-500">
+    J'aime et commentaires des joueurs sur les actualites et les quiz. Le fil d'un element se ferme ou se verrouille
+    depuis sa fiche (actualite, quiz) ; un joueur peut etre interdit de commenter sans bloquer son compte.
+  </p>
+</div>
+
+@if (settings(); as s) {
+  @if (!s.enabled) {
+    <p-message severity="warn" styleClass="mb-4"
+               text="L'interrupteur general est coupe : les joueurs ne voient ni j'aime ni commentaires. Activez-le dans l'onglet Reglages." />
+  }
+}
+
+<p-tabs [value]="tab()" (valueChange)="selectTab($event)">
+  <p-tablist>
+    <p-tab value="comments">Commentaires</p-tab>
+    <p-tab value="bans">Interdictions</p-tab>
+    <p-tab value="settings">Reglages</p-tab>
+  </p-tablist>
+</p-tabs>
+
+@switch (tab()) {
+  @case ('comments') {
+    @if (error(); as message) {
+      <p-message severity="error" [text]="message" styleClass="mt-4" />
+    }
+    <div class="mb-4 mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex flex-col gap-1">
+        <label for="c-q" class="text-xs text-slate-500">Recherche</label>
+        <p-iconfield>
+          <p-inputicon class="pi pi-search" />
+          <input pInputText id="c-q" type="search" class="w-64" [(ngModel)]="filters.q" (input)="onInput()" placeholder="Texte, nom ou email" />
+        </p-iconfield>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="c-status" class="text-xs text-slate-500">Etat</label>
+        <p-select inputId="c-status" [options]="statusOptions" [(ngModel)]="filters.status" (ngModelChange)="apply()"
+                  optionLabel="label" optionValue="value" [showClear]="true" placeholder="Tous" styleClass="w-40" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="c-type" class="text-xs text-slate-500">Contenu</label>
+        <p-select inputId="c-type" [options]="typeOptions" [(ngModel)]="filters.type" (ngModelChange)="apply()"
+                  optionLabel="label" optionValue="value" [showClear]="true" placeholder="Tous" styleClass="w-40" />
+      </div>
+      @if (filters.targetId) {
+        <p-tag [value]="(filters.type ? typeLabels[filters.type] : 'Element') + ' #' + filters.targetId" severity="info" />
+      }
+      @if (filters.userId) {
+        <p-tag [value]="'Joueur #' + filters.userId" severity="info" />
+      }
+      @if (filtered) {
+        <p-button label="Reinitialiser" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="reset()" />
+      }
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <p-table [value]="rows()" [lazy]="true" [paginator]="total() > 0" [first]="first" [rows]="pageSize"
+               [rowsPerPageOptions]="[30, 60, 100]" [showCurrentPageReport]="true" currentPageReportTemplate="{first} - {last} sur {totalRecords}"
+               [totalRecords]="total()" [loading]="loading()" (onLazyLoad)="onPage($event)" dataKey="id">
+        <ng-template #header>
+          <tr>
+            <th>Commentaire</th>
+            <th>Sur</th>
+            <th>Etat</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-c>
+          <tr>
+            <td class="max-w-xl">
+              <div class="mb-1 flex flex-wrap items-center gap-2 text-xs">
+                @if (c.official) {
+                  <p-tag value="RAF" severity="warn" />
+                }
+                <button type="button" class="font-semibold hover:text-orange-600" (click)="filterByAuthor(c)"
+                        pTooltip="Voir tous ses commentaires">{{ c.authorName ?? 'Joueur' }}</button>
+                @if (!c.official && c.authorEmail) {
+                  <span class="text-slate-500">{{ c.authorEmail }}</span>
+                }
+                @if (c.authorBanned) {
+                  <p-tag value="Interdit" severity="danger" icon="pi pi-ban" />
+                }
+                @if (c.parentId) {
+                  <p-tag value="Reponse" severity="secondary" />
+                }
+                @if (c.pinned) {
+                  <p-tag value="Epingle" severity="info" icon="pi pi-thumbtack" />
+                }
+              </div>
+              <div class="whitespace-pre-line break-words text-sm">{{ c.body }}</div>
+              <div class="mt-1 text-xs text-slate-500">
+                {{ c.likeCount }} j'aime · {{ c.replyCount }} reponse(s){{ c.editedAt ? ' · modifie' : '' }}
+                @if (c.moderatedBy) {
+                  · modere par {{ c.moderatedBy }}{{ c.moderationNote ? ' : ' + c.moderationNote : '' }}
+                }
+              </div>
+            </td>
+            <td class="max-w-56 text-sm">
+              <div class="text-xs text-slate-500">{{ typeLabel(c.targetType) }}</div>
+              @if (targetLink(c); as link) {
+                <a [routerLink]="link" class="line-clamp-2 hover:text-orange-600">{{ c.targetTitle ?? '#' + c.targetId }}</a>
+              } @else {
+                <span class="line-clamp-2">{{ c.targetTitle ?? '#' + c.targetId }}</span>
+              }
+              <button type="button" class="text-xs text-orange-600 hover:underline" (click)="filterByTarget(c)">Tout le fil</button>
+            </td>
+            <td>
+              <p-tag [value]="statusLabel(c.status).label" [severity]="statusLabel(c.status).severity" />
+            </td>
+            <td class="whitespace-nowrap text-sm text-slate-500">{{ c.createdAt | haitiDate }}</td>
+            <td class="whitespace-nowrap text-right">
+              @if (c.status === 'VISIBLE') {
+                <p-button icon="pi pi-eye-slash" severity="secondary" [text]="true" pTooltip="Masquer" (onClick)="openHide(c)" [disabled]="busy()" />
+                @if (!c.parentId) {
+                  <p-button icon="pi pi-thumbtack" [severity]="c.pinned ? 'info' : 'secondary'" [text]="true"
+                            [pTooltip]="c.pinned ? 'Desepingler' : 'Epingler'" (onClick)="togglePin(c)" [disabled]="busy()" />
+                }
+                <p-button icon="pi pi-reply" severity="secondary" [text]="true" pTooltip="Repondre au nom de RAF" (onClick)="openReply(c)" [disabled]="busy()" />
+              }
+              @if (c.status === 'HIDDEN' || c.status === 'PENDING') {
+                <p-button icon="pi pi-check" severity="success" [text]="true"
+                          [pTooltip]="c.status === 'PENDING' ? 'Valider' : 'Reafficher'" (onClick)="show(c)" [disabled]="busy()" />
+              }
+              @if (!c.official && !c.authorBanned) {
+                <p-button icon="pi pi-ban" severity="warn" [text]="true" pTooltip="Interdire l'auteur de commenter"
+                          (onClick)="openBan(c.userId, c.authorName)" [disabled]="busy()" />
+              }
+              @if (c.status !== 'DELETED') {
+                <p-button icon="pi pi-trash" severity="danger" [text]="true" pTooltip="Supprimer" (onClick)="remove(c)" [disabled]="busy()" />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5" class="py-10 text-center text-slate-500">
+              {{ filtered ? 'Aucun commentaire ne correspond a ces criteres.' : 'Aucun commentaire pour le moment.' }}
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+
+  @case ('bans') {
+    <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <p-table [value]="bans()" dataKey="userId">
+        <ng-template #header>
+          <tr>
+            <th>Joueur</th>
+            <th>Jusqu'au</th>
+            <th>Raison</th>
+            <th>Par</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-b>
+          <tr>
+            <td>
+              <div class="font-medium">{{ b.name ?? 'Joueur #' + b.userId }}</div>
+              <div class="text-xs text-slate-500">{{ b.email }}</div>
+            </td>
+            <td class="whitespace-nowrap text-sm">{{ b.until ? (b.until | haitiDate) : 'Definitive' }}</td>
+            <td class="text-sm">{{ b.reason ?? '-' }}</td>
+            <td class="text-sm text-slate-500">{{ b.createdBy ?? '-' }} · {{ b.createdAt | haitiDate }}</td>
+            <td class="text-right">
+              <p-button label="Lever" icon="pi pi-unlock" severity="secondary" [outlined]="true" (onClick)="unban(b)" [disabled]="busy()" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="5" class="py-10 text-center text-slate-500">Aucun joueur n'est interdit de commenter.</td></tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+
+  @case ('settings') {
+    @if (draft; as d) {
+      <div class="mt-4 flex max-w-3xl flex-col gap-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        @if (!isAdmin()) {
+          <p-message severity="info" text="Lecture seule : seuls les administrateurs modifient ces reglages." />
+        }
+        <label class="flex items-center gap-3">
+          <p-toggleswitch [(ngModel)]="d.enabled" [disabled]="!isAdmin()" />
+          <span>
+            <span class="font-medium">Interrupteur general</span>
+            <span class="block text-xs text-slate-500">Coupe : ni j'aime ni commentaires nulle part dans l'app (ils sont gardes et reviennent a la reactivation).</span>
+          </span>
+        </label>
+
+        <div>
+          <h3 class="mb-2 text-sm font-semibold">Par type de contenu</h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            @for (type of typeOptions; track type.value) {
+              <div class="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                <div class="mb-3 font-medium">{{ type.label }}s</div>
+                <label class="mb-2 flex items-center gap-3 text-sm">
+                  <p-toggleswitch [(ngModel)]="d.types[type.value].comments" [disabled]="!isAdmin()" /> Commentaires
+                </label>
+                <label class="flex items-center gap-3 text-sm">
+                  <p-toggleswitch [(ngModel)]="d.types[type.value].likes" [disabled]="!isAdmin()" /> J'aime
+                </label>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <h3 class="mb-2 text-sm font-semibold">Limites anti-spam</h3>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <label class="flex flex-col gap-1 text-sm">
+              Longueur maximale (caracteres)
+              <p-inputnumber [(ngModel)]="d.maxLength" [min]="20" [max]="2000" [showButtons]="true" [disabled]="!isAdmin()" inputStyleClass="w-full" />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Delai entre deux commentaires (s)
+              <p-inputnumber [(ngModel)]="d.minIntervalSeconds" [min]="0" [max]="3600" [showButtons]="true" [disabled]="!isAdmin()" inputStyleClass="w-full" />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Commentaires par jour et par joueur
+              <p-inputnumber [(ngModel)]="d.dailyLimit" [min]="1" [max]="1000" [showButtons]="true" [disabled]="!isAdmin()" inputStyleClass="w-full" />
+            </label>
+          </div>
+          <p class="mt-2 text-xs text-slate-500">Pour commenter, un joueur doit avoir confirme son email ou son telephone. Les reponses RAF ne comptent pas dans ces limites.</p>
+        </div>
+
+        @if (isAdmin()) {
+          <div class="flex justify-end">
+            <p-button label="Enregistrer" icon="pi pi-check" [loading]="busy()" [disabled]="!settingsDirty()" (onClick)="saveSettings()" />
+          </div>
+        }
+      </div>
+    }
+  }
+}
+
+<p-dialog header="Masquer le commentaire" [visible]="!!hideTarget()" (visibleChange)="!$event && hideTarget.set(null)"
+          [modal]="true" [style]="{ width: '32rem' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
+  <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Les autres joueurs ne le voient plus ; son auteur le voit encore, marque masque.</p>
+  <label class="flex flex-col gap-1 text-sm">
+    Note interne (facultative)
+    <input pInputText [(ngModel)]="hideNote" maxlength="500" placeholder="Ex. insulte, hors sujet, spam" />
+  </label>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="hideTarget.set(null)" />
+    <p-button label="Masquer" icon="pi pi-eye-slash" severity="danger" [loading]="busy()" (onClick)="confirmHide()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Interdire de commenter" [visible]="!!banTarget()" (visibleChange)="!$event && banTarget.set(null)"
+          [modal]="true" [style]="{ width: '32rem' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
+  @if (banTarget(); as t) {
+    <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">
+      {{ t.name ?? 'Ce joueur' }} pourra encore jouer, lire et aimer, mais plus commenter. Ses commentaires deja publies restent (masquez-les si besoin).
+    </p>
+  }
+  <div class="flex flex-col gap-3">
+    <label class="flex flex-col gap-1 text-sm">
+      Duree
+      <p-select [options]="banOptions" [(ngModel)]="banDays" optionLabel="label" optionValue="value" styleClass="w-full" />
+    </label>
+    <label class="flex flex-col gap-1 text-sm">
+      Raison (facultative)
+      <input pInputText [(ngModel)]="banReason" maxlength="500" />
+    </label>
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="banTarget.set(null)" />
+    <p-button label="Interdire" icon="pi pi-ban" severity="danger" [loading]="busy()" (onClick)="confirmBan()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Reponse officielle RAF" [visible]="!!replyTarget()" (visibleChange)="!$event && replyTarget.set(null)"
+          [modal]="true" [style]="{ width: '36rem' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
+  @if (replyTarget(); as c) {
+    <div class="mb-3 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">
+      <div class="mb-1 text-xs font-semibold">{{ c.authorName }}</div>
+      <div class="line-clamp-4 whitespace-pre-line">{{ c.body }}</div>
+    </div>
+    @if (c.parentId) {
+      <p class="mb-2 text-xs text-slate-500">C'est une reponse : la votre s'affichera dans la meme discussion.</p>
+    }
+  }
+  <label class="flex flex-col gap-1 text-sm">
+    Votre reponse (signee RAF, publiee aussitot)
+    <textarea pTextarea rows="5" maxlength="2000" [(ngModel)]="replyBody"></textarea>
+  </label>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="replyTarget.set(null)" />
+    <p-button label="Publier" icon="pi pi-send" [loading]="busy()" [disabled]="!replyBody.trim()" (onClick)="confirmReply()" />
+  </ng-template>
+</p-dialog>

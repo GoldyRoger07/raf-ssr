@@ -21,6 +21,7 @@ import { Observable, Subject, debounceTime } from 'rxjs';
 
 import { DifficultyMixEditor } from '../../components/difficulty-mix-editor/difficulty-mix-editor';
 import { SoloEconomicsPanel } from '../../components/solo-economics/solo-economics';
+import { CommunityPanel } from '../../components/community-panel/community-panel';
 import { errorCode, errorMessage } from '../../core/api';
 import { CreditsPipe, HaitiDatePipe, HtgPipe } from '../../core/format';
 import { PLAY_MODE, quizStatus } from '../../core/labels';
@@ -69,6 +70,7 @@ interface TierRow {
     HaitiDatePipe,
     SoloEconomicsPanel,
     DifficultyMixEditor,
+    CommunityPanel,
   ],
   templateUrl: './quiz-detail.html',
 })

@@ -320,6 +320,13 @@
   </div>
   }
 
+  <!-- J'aime et commentaires des joueurs -->
+  @if (q.status !== 'DRAFT') {
+    <section class="mt-6">
+      <community-panel type="QUIZ" [targetId]="q.id" />
+    </section>
+  }
+
   <!-- Vote -->
   @if (q.topicMode === 'VOTE' && q.topics.length) {
     <section class="mt-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

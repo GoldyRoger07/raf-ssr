@@ -6,6 +6,7 @@ import { AdminApi } from './core/admin-api.service';
 import { MediaApi } from './core/media-api.service';
 import { QuestionApi } from './core/question-api.service';
 import { QuizApi } from './core/quiz-api.service';
+import { CommunityApi } from './core/community-api.service';
 import { authInterceptor, frenchInterceptor } from './core/auth.interceptor';
 import { adminGuard, staffGuard, superAdminGuard } from './core/auth.guard';
 import { AuthService } from './core/auth.service';
@@ -27,6 +28,7 @@ export default [
       QuizApi,
       QuestionApi,
       MediaApi,
+      CommunityApi,
       MessageService,
       ConfirmationService,
     ],
@@ -175,6 +177,12 @@ export default [
             title: 'Actualites - RAF Admin',
             canActivate: [adminGuard],
             loadComponent: () => import('./pages/news/news'),
+          },
+          // Moderation : tout le staff ; reglages reserves aux administrateurs (cote serveur).
+          {
+            path: 'communaute',
+            title: 'Communaute - RAF Admin',
+            loadComponent: () => import('./pages/community/community'),
           },
           {
             path: 'app-joueur',
