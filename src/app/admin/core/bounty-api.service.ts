@@ -66,6 +66,17 @@ export interface BountyDetail {
   createdAt: string;
   keys: BountyKey[];
   leaderboard: BountyRank[];
+  refusals: BountyRefusal[];
+}
+
+/** Gagnant refuse : ses cles retirees, plus de collecte dans cette prime. */
+export interface BountyRefusal {
+  userId: number;
+  name: string;
+  reason: string;
+  keysRemoved: number;
+  byName: string | null;
+  at: string;
 }
 
 export interface BountyQuizOption {
@@ -126,6 +137,10 @@ export class BountyApi {
 
   cancel(id: number, reason: string | null): Observable<unknown> {
     return this.http.post(`${this.base}/${id}/cancel`, { reason });
+  }
+
+  refuseWinner(id: number, reason: string): Observable<BountyDetail> {
+    return this.http.post<BountyDetail>(`${this.base}/${id}/refuse`, { reason });
   }
 
   pay(id: number): Observable<BountyDetail> {

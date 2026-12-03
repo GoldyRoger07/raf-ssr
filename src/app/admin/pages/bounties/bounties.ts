@@ -67,6 +67,9 @@ export default class Bounties {
   };
   protected readonly quizOptions = signal<{ label: string; value: number; disabled: boolean }[]>([]);
 
+  protected readonly refuseOpen = signal(false);
+  protected refuseReason = '';
+
   protected configForm: BountyConfig = { name: '', subtitle: '', autoPayout: false };
 
   protected readonly statuses: Record<BountyStatus, { label: string; severity: 'secondary' | 'success' | 'info' | 'danger' }> = {
@@ -157,8 +160,7 @@ export default class Bounties {
       message: delta > 0
         ? 'La prime est en cours : les joueurs devront trouver une cle de plus. Elle reste introuvable tant que vous ne '
           + 'l\'avez pas cachee dans un quiz. Continuer ?'
-        : `La cle ${last.position} (${last.name}) sera retiree.`
-          + (b.status === 'RUNNING' ? ' Un joueur qui a deja toutes les autres gagne aussitot la prime.' : '') + ' Continuer ?',
+        : `La cle ${last.position} (${last.name}) sera retiree.` + this.wouldWin(b) + ' Continuer ?',
       acceptLabel: delta > 0 ? 'Ajouter' : 'Retirer',
       rejectLabel: 'Annuler',
       accept: apply,
@@ -196,10 +198,30 @@ export default class Bounties {
     }), 'Cle enregistree', () => this.keyOpen.set(false));
   }
 
+  /** Retrait de la derniere cle, prime en cours : ceux qui ont deja toutes les autres gagnent aussitot. */
+  private wouldWin(b: BountyDetail): string {
+    if (b.status !== 'RUNNING') {
+      return '';
+    }
+    const last = b.keys[b.keys.length - 1].position;
+    const winners = b.leaderboard.filter((r) => r.keys === b.keys.length - 1 && !r.positions.includes(last));
+    if (!winners.length) {
+      return " Aucun joueur n'a toutes les autres cles : personne ne gagne aussitot.";
+    }
+    return ` ${winners[0].name} a deja toutes les autres cles et gagnera aussitot la prime`
+      + (winners.length > 1 ? ` (devant ${winners.slice(1).map((w) => w.name).join(', ')}, a egalite de cles).` : '.');
+  }
+
   protected start(b: BountyDetail): void {
+    const hidden = b.keys.filter((k) => k.quizId).length;
+    const later = b.keys.length - hidden;
     this.confirmation.confirm({
       header: 'Lancer la prime',
       message: `La prime de ${b.amountHtg} HTG et ses ${b.keys.length} cle(s) seront annoncees dans l'Actualite. `
+        + (later > 0
+          ? `${later} cle(s) ne sont pas encore cachees : personne ne pourra gagner avant que vous les cachiez, `
+            + 'et les joueurs ne le savent pas. '
+          : '')
         + 'Seules les parties lancees ensuite comptent. Lancer ?',
       acceptLabel: 'Lancer',
       rejectLabel: 'Annuler',
@@ -242,6 +264,19 @@ export default class Bounties {
       rejectLabel: 'Annuler',
       accept: () => this.run(this.api.pay(b.id), 'Prime versee'),
     });
+  }
+
+  protected askRefuse(): void {
+    this.refuseReason = '';
+    this.refuseOpen.set(true);
+  }
+
+  protected refuse(b: BountyDetail): void {
+    if (!this.refuseReason.trim()) {
+      return;
+    }
+    this.run(this.api.refuseWinner(b.id, this.refuseReason.trim()), 'Gagnant refuse, la chasse reprend',
+      () => this.refuseOpen.set(false));
   }
 
   private run(call: Observable<BountyDetail>, summary: string, after?: () => void): void {
