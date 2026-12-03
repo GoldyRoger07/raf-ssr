@@ -1,0 +1,242 @@
+<p-confirmdialog />
+
+<div class="mb-6 flex flex-wrap items-start gap-3">
+  <div class="min-w-64 flex-1">
+    <h1 class="text-2xl font-semibold">Primes (chasse aux cles)</h1>
+    <p class="text-sm text-slate-500">
+      Des cles sont cachees dans des quiz solo. Un sans-faute en partie payante, lancee apres le placement, donne la cle au
+      joueur, une seule fois. Le premier qui a toutes les cles gagne la prime. Les joueurs ne voient jamais dans quel quiz
+      se trouve une cle. Une seule prime en cours a la fois.
+    </p>
+  </div>
+  @if (superAdmin()) {
+    <p-button label="Nouvelle prime" icon="pi pi-plus" (onClick)="newBounty()" />
+  }
+</div>
+
+@if (error(); as message) {
+  <p-message severity="error" [text]="message" styleClass="mb-4" />
+}
+
+@if (config(); as c) {
+  <section class="mb-6 rounded-xl border border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+    <h2 class="mb-3 font-semibold">Affichage dans l'app et versement</h2>
+    <div class="flex flex-wrap items-end gap-4">
+      <label class="flex min-w-56 flex-1 flex-col gap-1 text-sm">
+        Nom
+        <input pInputText [(ngModel)]="configForm.name" maxlength="60" [disabled]="!superAdmin()" />
+      </label>
+      <label class="flex min-w-64 flex-[2] flex-col gap-1 text-sm">
+        Sous-titre
+        <input pInputText [(ngModel)]="configForm.subtitle" maxlength="140" [disabled]="!superAdmin()" />
+      </label>
+      <div class="flex items-center gap-2 pb-2">
+        <p-toggleswitch inputId="b-auto" [(ngModel)]="configForm.autoPayout" [disabled]="!superAdmin()" />
+        <label for="b-auto" class="text-sm">Versement automatique au gagnant</label>
+      </div>
+      @if (superAdmin()) {
+        <p-button label="Enregistrer" icon="pi pi-check" [loading]="busy()"
+                  [disabled]="!configChanged(c) || !configForm.name.trim() || !configForm.subtitle.trim()" (onClick)="saveConfig()" />
+      }
+    </div>
+    <p class="mt-2 text-xs text-slate-500">Automatique coupe : la prime attend votre validation avant d'etre versee.</p>
+  </section>
+}
+
+<section class="mb-6 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+  <p-table [value]="list()" dataKey="id" [scrollable]="true">
+    <ng-template #header>
+      <tr>
+        <th>Prime</th>
+        <th>Etat</th>
+        <th class="text-right">Montant</th>
+        <th class="text-right">Cles</th>
+        <th class="text-right">Joueurs</th>
+        <th>Gagnant</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-b>
+      <tr [class.font-semibold]="detail()?.id === b.id">
+        <td>{{ b.title }}</td>
+        <td><p-tag [value]="state(b.status).label" [severity]="state(b.status).severity" /></td>
+        <td class="whitespace-nowrap text-right">{{ b.amountHtg | htg }}</td>
+        <td class="text-right">{{ b.keys }}</td>
+        <td class="text-right">{{ b.players }}</td>
+        <td>
+          {{ b.winnerName ?? '-' }}
+          @if (b.payoutStatus === 'PENDING') { <p-tag value="A verser" severity="warn" styleClass="ml-2" /> }
+        </td>
+        <td class="text-right">
+          <p-button label="Ouvrir" severity="secondary" [text]="true" size="small" (onClick)="open(b.id)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="7" class="py-8 text-center text-slate-500">Aucune prime.</td></tr>
+    </ng-template>
+  </p-table>
+</section>
+
+@if (detail(); as b) {
+  <section class="mb-6 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+      <div class="min-w-56 flex-1">
+        <h2 class="font-semibold">
+          {{ b.title }} - {{ b.amountHtg | htg }}
+          <p-tag [value]="statuses[b.status].label" [severity]="statuses[b.status].severity" styleClass="ml-2" />
+        </h2>
+        <p class="text-sm text-slate-500">
+          {{ b.inOrder ? 'Cles a trouver dans l\'ordre' : 'Cles dans un ordre libre' }}
+          @if (b.startedAt) { · lancee le {{ b.startedAt | haitiDate }} }
+          @if (b.finishedAt) { · finie le {{ b.finishedAt | haitiDate }} }
+        </p>
+      </div>
+      @if (editable(b)) {
+        <p-button label="Modifier" icon="pi pi-pencil" severity="secondary" size="small" (onClick)="editBounty(b)" />
+        <p-button [label]="b.status === 'DRAFT' ? 'Supprimer' : 'Annuler la prime'" icon="pi pi-times" severity="danger"
+                  [outlined]="true" size="small" [disabled]="busy()" (onClick)="cancel(b)" />
+        @if (b.status === 'DRAFT') {
+          <p-button label="Lancer" icon="pi pi-play" size="small" [disabled]="busy()" (onClick)="start(b)" />
+        }
+      }
+    </div>
+
+    @if (b.winnerName) {
+      <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+        <i class="pi pi-trophy text-2xl text-amber-500"></i>
+        <div class="flex-1">
+          Gagnant : <a [routerLink]="['/admin/joueurs', b.winnerUserId]" class="font-semibold hover:text-orange-600">{{ b.winnerName }}</a>
+          <div class="text-sm text-slate-500">
+            {{ b.payoutStatus === 'PAID' ? 'Prime versee' : 'Prime en attente de versement' }}
+            @if (b.paidAt) { le {{ b.paidAt | haitiDate }} }
+          </div>
+        </div>
+        @if (b.payoutStatus === 'PENDING' && superAdmin()) {
+          <p-button label="Verser la prime" icon="pi pi-wallet" [loading]="busy()" (onClick)="pay(b)" />
+        }
+      </div>
+    }
+
+    <p-table [value]="b.keys" dataKey="id" [scrollable]="true">
+      <ng-template #header>
+        <tr><th>Cle</th><th>Quiz</th><th>Indice</th><th>Trouvee par</th><th></th></tr>
+      </ng-template>
+      <ng-template #body let-k>
+        <tr>
+          <td class="whitespace-nowrap">
+            <i class="pi pi-key mr-2 rounded-full border border-slate-300 p-1.5 text-white" [style.background]="k.color"></i>
+            {{ k.position }}. {{ k.name }}
+          </td>
+          <td class="min-w-56">
+            @if (k.quizId) {
+              <a [routerLink]="['/admin/quiz', k.quizId]" class="font-medium hover:text-orange-600">{{ k.quizTitle }}</a>
+            }
+            @if (b.status === 'DRAFT' || b.status === 'RUNNING') {
+              @for (w of k.warnings; track w) {
+                <div class="text-xs text-amber-700 dark:text-amber-400"><i class="pi pi-exclamation-triangle"></i> {{ w }}</div>
+              }
+            }
+          </td>
+          <td class="max-w-xs text-sm">{{ k.hint ?? '-' }}</td>
+          <td class="text-sm">
+            {{ k.foundCount }} joueur(s)
+            @if (k.firstFinderName) {
+              <div class="text-xs text-slate-500">1er : {{ k.firstFinderName }}, {{ k.firstFoundAt | haitiDate }}</div>
+            }
+          </td>
+          <td class="text-right">
+            @if (editable(b)) {
+              <p-button icon="pi pi-pencil" severity="secondary" [text]="true" ariaLabel="Modifier la cle" (onClick)="editKey(b, k)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+    @if (editable(b)) {
+      <div class="flex flex-wrap gap-2 px-5 py-4">
+        <p-button label="Ajouter une cle" icon="pi pi-plus" severity="secondary" size="small"
+                  [disabled]="busy() || b.keys.length >= 20" (onClick)="changeKeyCount(b, 1)" />
+        <p-button label="Retirer la derniere" icon="pi pi-minus" severity="secondary" size="small"
+                  [disabled]="busy() || b.keys.length <= 1" (onClick)="changeKeyCount(b, -1)" />
+      </div>
+    }
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <h2 class="px-5 py-4 font-semibold">Classement</h2>
+    <p-table [value]="b.leaderboard" dataKey="userId" [scrollable]="true">
+      <ng-template #header>
+        <tr><th>#</th><th>Joueur</th><th>Cles</th><th>Derniere cle</th></tr>
+      </ng-template>
+      <ng-template #body let-r>
+        <tr>
+          <td>{{ r.rank }}</td>
+          <td><a [routerLink]="['/admin/joueurs', r.userId]" class="font-medium hover:text-orange-600">{{ r.name }}</a></td>
+          <td>{{ r.keys }} / {{ b.keys.length }} <span class="text-xs text-slate-500">(n° {{ r.positions.join(', ') }})</span></td>
+          <td class="text-sm">{{ r.lastFoundAt | haitiDate }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="4" class="py-8 text-center text-slate-500">Aucune cle trouvee.</td></tr>
+      </ng-template>
+    </p-table>
+  </section>
+
+  <p-dialog header="Cle" [visible]="keyOpen()" (visibleChange)="keyOpen.set($event)" [modal]="true"
+            [style]="{ width: '34rem', maxWidth: '95vw' }" [draggable]="false">
+    <div class="flex flex-col gap-4">
+      <div class="flex gap-3">
+        <label class="flex flex-1 flex-col gap-1 text-sm">Nom <input pInputText [(ngModel)]="keyForm.name" maxlength="60" /></label>
+        <label class="flex flex-col gap-1 text-sm">Couleur <input type="color" class="h-10 w-16" [(ngModel)]="keyForm.color" /></label>
+      </div>
+      <div class="flex flex-col gap-1 text-sm">
+        <label for="k-quiz">Quiz solo ou elle est cachee</label>
+        <p-select inputId="k-quiz" [options]="quizOptions()" [(ngModel)]="keyForm.quizId" optionLabel="label" optionValue="value"
+                  optionDisabled="disabled" [filter]="true" [showClear]="!keyForm.found" [disabled]="keyForm.found"
+                  placeholder="Choisir un quiz" appendTo="body" styleClass="w-full" />
+        @if (keyForm.found) {
+          <span class="text-xs text-slate-500">Deja trouvee : elle ne peut plus changer de quiz.</span>
+        }
+      </div>
+      <label class="flex flex-col gap-1 text-sm">
+        Indice (facultatif, visible des joueurs : ne nommez pas le quiz)
+        <textarea pTextarea rows="3" maxlength="500" [(ngModel)]="keyForm.hint"></textarea>
+      </label>
+    </div>
+    <ng-template #footer>
+      <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="keyOpen.set(false)" />
+      <p-button label="Enregistrer" [loading]="busy()" [disabled]="!keyForm.name.trim()" (onClick)="saveKey(b)" />
+    </ng-template>
+  </p-dialog>
+}
+
+<p-dialog [header]="editingId === null ? 'Nouvelle prime' : 'Modifier la prime'" [visible]="formOpen()"
+          (visibleChange)="formOpen.set($event)" [modal]="true" [style]="{ width: '30rem', maxWidth: '95vw' }" [draggable]="false">
+  <div class="flex flex-col gap-4">
+    <label class="flex flex-col gap-1 text-sm">
+      Titre (back-office seulement)
+      <input pInputText [(ngModel)]="form.title" maxlength="120" />
+    </label>
+    <div class="flex flex-col gap-1 text-sm">
+      <label for="b-amount">Montant (HTG)</label>
+      <p-inputnumber inputId="b-amount" [(ngModel)]="form.amountHtg" [min]="1" [max]="100000000" styleClass="w-full" />
+    </div>
+    @if (editingId === null) {
+      <div class="flex flex-col gap-1 text-sm">
+        <label for="b-keys">Nombre de cles</label>
+        <p-inputnumber inputId="b-keys" [(ngModel)]="form.keyCount" [min]="1" [max]="20" [showButtons]="true" styleClass="w-full" />
+      </div>
+    }
+    <div class="flex items-center gap-2">
+      <p-toggleswitch inputId="b-order" [(ngModel)]="form.inOrder"
+                      [disabled]="editingId !== null && detail()?.status !== 'DRAFT'" />
+      <label for="b-order" class="text-sm">Cles a trouver dans l'ordre (coupe : ordre libre)</label>
+    </div>
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
+    <p-button label="Enregistrer" [loading]="busy()" [disabled]="!form.title.trim() || !form.amountHtg || !form.keyCount"
+              (onClick)="saveBounty()" />
+  </ng-template>
+</p-dialog>
