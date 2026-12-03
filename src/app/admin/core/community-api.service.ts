@@ -14,6 +14,8 @@ export interface CommunitySettings {
   maxLength: number;
   minIntervalSeconds: number;
   dailyLimit: number;
+  /** Signalements qui masquent un commentaire ; 0 : jamais. */
+  reportThreshold: number;
 }
 
 export interface AdminComment {
@@ -37,6 +39,25 @@ export interface AdminComment {
   moderatedAt: string | null;
   moderationNote: string | null;
   authorBanned: boolean;
+  openReports: number;
+}
+
+export type ReportReason = 'INSULT' | 'SPAM' | 'SCAM' | 'SEXUAL' | 'OTHER';
+
+export interface CommentReport {
+  id: number;
+  userId: number;
+  reporterName: string | null;
+  reason: ReportReason;
+  details: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface BannedWord {
+  id: number;
+  word: string;
+  createdAt: string;
 }
 
 export interface TargetState {
@@ -65,6 +86,8 @@ export interface CommentFilters {
   targetId?: number | null;
   userId?: number | null;
   q?: string;
+  /** Seulement ceux qui ont des signalements a traiter. */
+  reported?: boolean;
 }
 
 /** Likes et commentaires des joueurs : moderation (tout le staff), reglages (administrateurs). */
@@ -92,7 +115,30 @@ export class CommunityApi {
     if (filters.q?.trim()) {
       params = params.set('q', filters.q.trim());
     }
+    if (filters.reported) {
+      params = params.set('reported', true);
+    }
     return this.http.get<Page<AdminComment>>(`${this.base}/comments`, { params });
+  }
+
+  reports(commentId: number): Observable<CommentReport[]> {
+    return this.http.get<CommentReport[]>(`${this.base}/comments/${commentId}/reports`);
+  }
+
+  dismissReports(commentId: number): Observable<AdminComment> {
+    return this.http.post<AdminComment>(`${this.base}/comments/${commentId}/reports/dismiss`, {});
+  }
+
+  bannedWords(): Observable<BannedWord[]> {
+    return this.http.get<BannedWord[]>(`${this.base}/banned-words`);
+  }
+
+  addBannedWord(word: string): Observable<BannedWord[]> {
+    return this.http.post<BannedWord[]>(`${this.base}/banned-words`, { word });
+  }
+
+  removeBannedWord(id: number): Observable<unknown> {
+    return this.http.delete(`${this.base}/banned-words/${id}`);
   }
 
   hide(id: number, note: string | null): Observable<AdminComment> {
@@ -151,6 +197,14 @@ export const COMMENT_STATUS_LABELS: Record<CommentStatus, { label: string; sever
   PENDING: { label: 'En attente', severity: 'warn' },
   HIDDEN: { label: 'Masque', severity: 'danger' },
   DELETED: { label: 'Supprime', severity: 'secondary' },
+};
+
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  INSULT: 'Insulte ou harcelement',
+  SPAM: 'Spam ou publicite',
+  SCAM: 'Arnaque',
+  SEXUAL: 'Contenu sexuel',
+  OTHER: 'Autre',
 };
 
 export const COMMUNITY_TYPE_LABELS: Record<CommunityType, string> = {

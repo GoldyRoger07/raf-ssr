@@ -24,18 +24,21 @@ import { errorMessage } from '../../core/api';
 import { AuthService } from '../../core/auth.service';
 import {
   AdminComment,
+  BannedWord,
   COMMENT_STATUS_LABELS,
   COMMUNITY_TYPE_LABELS,
   CommentFilters,
+  CommentReport,
   CommentStatus,
   CommunityApi,
   CommunityBan,
   CommunitySettings,
   CommunityType,
+  REPORT_REASON_LABELS,
 } from '../../core/community-api.service';
 import { HaitiDatePipe } from '../../core/format';
 
-type Tab = 'comments' | 'bans' | 'settings';
+type Tab = 'comments' | 'bans' | 'words' | 'settings';
 
 /**
  * Likes et commentaires des joueurs : file de moderation (masquer, valider, epingler,
@@ -76,6 +79,7 @@ export default class CommunityPage {
   protected readonly tab = signal<Tab>('comments');
   protected readonly statusLabels = COMMENT_STATUS_LABELS;
   protected readonly typeLabels = COMMUNITY_TYPE_LABELS;
+  protected readonly reasonLabels: Record<string, string> = REPORT_REASON_LABELS;
   protected readonly statusOptions = (Object.keys(COMMENT_STATUS_LABELS) as CommentStatus[])
     .map((value) => ({ label: COMMENT_STATUS_LABELS[value].label, value }));
   protected readonly typeOptions = (Object.keys(COMMUNITY_TYPE_LABELS) as CommunityType[])
@@ -89,7 +93,7 @@ export default class CommunityPage {
   ];
 
   // --- Commentaires
-  protected filters: CommentFilters = { status: null, type: null, targetId: null, userId: null, q: '' };
+  protected filters: CommentFilters = { status: null, type: null, targetId: null, userId: null, q: '', reported: false };
   protected readonly rows = signal<AdminComment[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
@@ -107,6 +111,12 @@ export default class CommunityPage {
   protected readonly replyTarget = signal<AdminComment | null>(null);
   protected replyBody = '';
   protected readonly busy = signal(false);
+
+  // --- Signalements et mots interdits
+  protected readonly reportsTarget = signal<AdminComment | null>(null);
+  protected readonly reports = signal<CommentReport[]>([]);
+  protected readonly words = signal<BannedWord[]>([]);
+  protected newWord = '';
 
   // --- Interdictions et reglages
   protected readonly bans = signal<CommunityBan[]>([]);
@@ -141,6 +151,8 @@ export default class CommunityPage {
     this.tab.set(tab);
     if (tab === 'bans') {
       this.loadBans();
+    } else if (tab === 'words') {
+      this.loadWords();
     } else if (tab === 'settings') {
       this.loadSettings();
     }
@@ -150,7 +162,7 @@ export default class CommunityPage {
 
   protected get filtered(): boolean {
     return !!this.filters.q?.trim() || !!this.filters.status || !!this.filters.type || !!this.filters.targetId
-      || !!this.filters.userId;
+      || !!this.filters.userId || !!this.filters.reported;
   }
 
   protected onInput(): void {
@@ -163,7 +175,7 @@ export default class CommunityPage {
   }
 
   protected reset(): void {
-    this.filters = { status: null, type: null, targetId: null, userId: null, q: '' };
+    this.filters = { status: null, type: null, targetId: null, userId: null, q: '', reported: false };
     this.apply();
   }
 
@@ -297,6 +309,44 @@ export default class CommunityPage {
         this.messages.add({ severity: 'error', summary: 'Operation impossible', detail: errorMessage(error) });
       },
     });
+  }
+
+  // --- Signalements ------------------------------------------------------------
+
+  protected openReports(comment: AdminComment): void {
+    this.reports.set([]);
+    this.reportsTarget.set(comment);
+    this.api.reports(comment.id).subscribe({
+      next: (reports) => this.reports.set(reports),
+      error: (error) => this.messages.add({ severity: 'error', summary: 'Chargement impossible', detail: errorMessage(error) }),
+    });
+  }
+
+  protected dismissReports(comment: AdminComment): void {
+    this.run(this.api.dismissReports(comment.id), 'Signalements clos', () => this.reportsTarget.set(null));
+  }
+
+  // --- Mots interdits ----------------------------------------------------------
+
+  private loadWords(): void {
+    this.api.bannedWords().subscribe({
+      next: (words) => this.words.set(words),
+      error: (error) => this.messages.add({ severity: 'error', summary: 'Chargement impossible', detail: errorMessage(error) }),
+    });
+  }
+
+  protected addWord(): void {
+    const word = this.newWord.trim();
+    if (word && !this.busy()) {
+      this.run(this.api.addBannedWord(word), 'Mot ajoute', () => {
+        this.newWord = '';
+        this.loadWords();
+      });
+    }
+  }
+
+  protected removeWord(word: BannedWord): void {
+    this.run(this.api.removeBannedWord(word.id), 'Mot retire', () => this.loadWords());
   }
 
   // --- Interdictions -----------------------------------------------------------

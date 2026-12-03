@@ -19,6 +19,7 @@
   <p-tablist>
     <p-tab value="comments">Commentaires</p-tab>
     <p-tab value="bans">Interdictions</p-tab>
+    <p-tab value="words">Mots interdits</p-tab>
     <p-tab value="settings">Reglages</p-tab>
   </p-tablist>
 </p-tabs>
@@ -46,6 +47,9 @@
         <p-select inputId="c-type" [options]="typeOptions" [(ngModel)]="filters.type" (ngModelChange)="apply()"
                   optionLabel="label" optionValue="value" [showClear]="true" placeholder="Tous" styleClass="w-40" />
       </div>
+      <label class="flex items-center gap-2 pb-2 text-sm">
+        <p-toggleswitch [(ngModel)]="filters.reported" (ngModelChange)="apply()" /> Signales, a traiter
+      </label>
       @if (filters.targetId) {
         <p-tag [value]="(filters.type ? typeLabels[filters.type] : 'Element') + ' #' + filters.targetId" severity="info" />
       }
@@ -85,6 +89,11 @@
                 @if (c.authorBanned) {
                   <p-tag value="Interdit" severity="danger" icon="pi pi-ban" />
                 }
+                @if (c.openReports) {
+                  <button type="button" (click)="openReports(c)" pTooltip="Voir les signalements">
+                    <p-tag [value]="c.openReports + ' signalement(s)'" severity="danger" icon="pi pi-flag" />
+                  </button>
+                }
                 @if (c.parentId) {
                   <p-tag value="Reponse" severity="secondary" />
                 }
@@ -97,6 +106,8 @@
                 {{ c.likeCount }} j'aime · {{ c.replyCount }} reponse(s){{ c.editedAt ? ' · modifie' : '' }}
                 @if (c.moderatedBy) {
                   · modere par {{ c.moderatedBy }}{{ c.moderationNote ? ' : ' + c.moderationNote : '' }}
+                } @else if (c.moderationNote) {
+                  · {{ c.moderationNote }}
                 }
               </div>
             </td>
@@ -180,6 +191,37 @@
     </div>
   }
 
+  @case ('words') {
+    <div class="mt-4 max-w-3xl rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <p class="mb-4 text-sm text-slate-500">
+        Un commentaire qui contient l'un de ces mots attend votre validation (etat En attente). Comparaison en mots
+        entiers, sans accents ni majuscules : ajoutez aussi les pluriels et les variantes.
+      </p>
+      @if (isAdmin()) {
+        <div class="mb-4 flex gap-2">
+          <input pInputText class="flex-1" maxlength="100" [(ngModel)]="newWord" (keyup.enter)="addWord()"
+                 placeholder="Mot ou expression" aria-label="Mot interdit a ajouter" />
+          <p-button label="Ajouter" icon="pi pi-plus" [loading]="busy()" [disabled]="!newWord.trim()" (onClick)="addWord()" />
+        </div>
+      } @else {
+        <p-message severity="info" styleClass="mb-4" text="Lecture seule : seuls les administrateurs modifient cette liste." />
+      }
+      <div class="flex flex-wrap gap-2">
+        @for (w of words(); track w.id) {
+          <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-sm dark:border-slate-700">
+            {{ w.word }}
+            @if (isAdmin()) {
+              <button type="button" class="pi pi-times text-xs text-slate-500 hover:text-red-600" [disabled]="busy()"
+                      (click)="removeWord(w)" [attr.aria-label]="'Retirer ' + w.word"></button>
+            }
+          </span>
+        } @empty {
+          <p class="text-sm text-slate-500">Aucun mot interdit : tous les commentaires sont publies aussitot.</p>
+        }
+      </div>
+    </div>
+  }
+
   @case ('settings') {
     @if (draft; as d) {
       <div class="mt-4 flex max-w-3xl flex-col gap-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
@@ -230,6 +272,12 @@
           <p class="mt-2 text-xs text-slate-500">Pour commenter, un joueur doit avoir confirme son email ou son telephone. Les reponses RAF ne comptent pas dans ces limites.</p>
         </div>
 
+        <label class="flex flex-col gap-1 text-sm sm:max-w-xs">
+          Signalements avant masquage automatique
+          <p-inputnumber [(ngModel)]="d.reportThreshold" [min]="0" [max]="100" [showButtons]="true" [disabled]="!isAdmin()" inputStyleClass="w-full" />
+          <span class="text-xs text-slate-500">0 : jamais masque automatiquement, les signalements arrivent quand meme dans la file.</span>
+        </label>
+
         @if (isAdmin()) {
           <div class="flex justify-end">
             <p-button label="Enregistrer" icon="pi pi-check" [loading]="busy()" [disabled]="!settingsDirty()" (onClick)="saveSettings()" />
@@ -250,6 +298,29 @@
   <ng-template #footer>
     <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="hideTarget.set(null)" />
     <p-button label="Masquer" icon="pi pi-eye-slash" severity="danger" [loading]="busy()" (onClick)="confirmHide()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Signalements" [visible]="!!reportsTarget()" (visibleChange)="!$event && reportsTarget.set(null)"
+          [modal]="true" [style]="{ width: '36rem' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false">
+  @if (reportsTarget(); as c) {
+    <div class="mb-3 line-clamp-4 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">{{ c.body }}</div>
+    <p class="mb-3 text-xs text-slate-500">Masquer, reafficher ou supprimer le commentaire clot aussi ses signalements.</p>
+  }
+  @for (r of reports(); track r.id) {
+    <div class="border-t border-slate-200 py-2 text-sm dark:border-slate-700">
+      <span class="font-medium">{{ reasonLabels[r.reason] }}</span>
+      <span class="text-xs text-slate-500"> · {{ r.reporterName ?? 'Joueur #' + r.userId }} · {{ r.createdAt | haitiDate }}{{ r.resolvedAt ? ' · traite' : '' }}</span>
+      @if (r.details) {
+        <div class="whitespace-pre-line break-words">{{ r.details }}</div>
+      }
+    </div>
+  }
+  <ng-template #footer>
+    <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="reportsTarget.set(null)" />
+    @if (reportsTarget(); as c) {
+      <p-button label="Ignorer les signalements" icon="pi pi-check" [loading]="busy()" (onClick)="dismissReports(c)" />
+    }
   </ng-template>
 </p-dialog>
 
