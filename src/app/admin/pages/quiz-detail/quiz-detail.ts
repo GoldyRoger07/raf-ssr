@@ -540,6 +540,48 @@ export default class QuizDetail implements OnInit {
     });
   }
 
+  // --- Solo : parties par sujet et par jour ---------------------------------------
+  protected readonly dailyPlaysModes = [
+    { label: 'Valeur globale (App joueur)', value: 'GLOBAL' },
+    { label: 'Limite propre a ce quiz', value: 'CUSTOM' },
+    { label: 'Illimite sur ce quiz', value: 'UNLIMITED' },
+  ];
+  protected readonly dailyPlaysOpen = signal(false);
+  protected dailyPlaysMode: 'GLOBAL' | 'CUSTOM' | 'UNLIMITED' = 'GLOBAL';
+  protected dailyPlaysValue: number | null = 1;
+
+  protected openDailyPlays(): void {
+    const own = this.quiz()?.soloDailyPlaysSetting ?? null;
+    this.dailyPlaysMode = own == null ? 'GLOBAL' : own === 0 ? 'UNLIMITED' : 'CUSTOM';
+    this.dailyPlaysValue = own ? own : 2;
+    this.dailyPlaysOpen.set(true);
+  }
+
+  protected saveDailyPlays(): void {
+    const q = this.quiz();
+    if (!q) {
+      return;
+    }
+    const plays = this.dailyPlaysMode === 'GLOBAL' ? null : this.dailyPlaysMode === 'UNLIMITED' ? 0 : this.dailyPlaysValue;
+    this.busy.set(true);
+    this.api.setDailyPlays(q.id, plays).subscribe({
+      next: (updated) => {
+        this.busy.set(false);
+        this.quiz.set(updated);
+        this.dailyPlaysOpen.set(false);
+        this.messages.add({
+          severity: 'success',
+          summary: plays == null ? 'Parties par jour : valeur globale' : plays === 0 ? 'Parties illimitees sur ce quiz'
+            : `${plays} partie(s) par jour sur ce quiz`,
+        });
+      },
+      error: (error) => {
+        this.busy.set(false);
+        this.messages.add({ severity: 'error', summary: 'Enregistrement impossible', detail: errorMessage(error) });
+      },
+    });
+  }
+
   // --- Solo : cashback du quasi sans-faute ---------------------------------------
   protected readonly cashbackModes = [
     { label: 'Taux global (App joueur)', value: 'GLOBAL' },

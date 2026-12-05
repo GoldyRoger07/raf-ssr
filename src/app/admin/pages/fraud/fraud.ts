@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -19,7 +20,7 @@ import { HaitiDatePipe } from '../../core/format';
 import { FraudProfile, FraudProfileInput, FraudSuspect, PlayerSummary } from '../../core/models';
 
 /** Bornes du backend (SoloAdjustment). */
-export const FRAUD_LIMITS = { price: 200, duration: 80, questions: 100 } as const;
+export const FRAUD_LIMITS = { price: 200, duration: 80, questions: 100, dailyPlays: 100 } as const;
 
 /** « +50 % prix, -30 % temps, +20 % questions » ; « aucun effet » si tout est a 0. */
 export function fraudEffect(p: FraudProfileInput): string {
@@ -27,6 +28,7 @@ export function fraudEffect(p: FraudProfileInput): string {
   if (p.priceIncreasePercent) parts.push(`prix +${p.priceIncreasePercent} %`);
   if (p.durationDecreasePercent) parts.push(`temps -${p.durationDecreasePercent} %`);
   if (p.questionsIncreasePercent) parts.push(`questions +${p.questionsIncreasePercent} %`);
+  if (p.dailyPlays) parts.push(`${p.dailyPlays} partie(s) par sujet et par jour au plus`);
   return parts.length ? parts.join(', ') : 'aucun effet';
 }
 
@@ -41,6 +43,7 @@ export function fraudEffect(p: FraudProfileInput): string {
     FormsModule,
     RouterLink,
     ButtonModule,
+    CheckboxModule,
     ConfirmDialogModule,
     DialogModule,
     InputNumberModule,
@@ -89,7 +92,7 @@ export default class Fraud {
   }
 
   private static emptyDraft(): FraudProfileInput {
-    return { name: '', priceIncreasePercent: 0, durationDecreasePercent: 0, questionsIncreasePercent: 0 };
+    return { name: '', priceIncreasePercent: 0, durationDecreasePercent: 0, questionsIncreasePercent: 0, dailyPlays: 1 };
   }
 
   // --- Profils -------------------------------------------------------------------
@@ -97,6 +100,7 @@ export default class Fraud {
   protected newProfile(): void {
     this.editingId = null;
     this.draft = Fraud.emptyDraft();
+    this.dailyUncapped = false;
     this.profileOpen.set(true);
   }
 
@@ -107,9 +111,14 @@ export default class Fraud {
       priceIncreasePercent: profile.priceIncreasePercent,
       durationDecreasePercent: profile.durationDecreasePercent,
       questionsIncreasePercent: profile.questionsIncreasePercent,
+      dailyPlays: profile.dailyPlays === 0 ? 1 : profile.dailyPlays,
     };
+    this.dailyUncapped = profile.dailyPlays === 0;
     this.profileOpen.set(true);
   }
+
+  /** Pas de plafond de parties propre au profil : seule la limite du quiz s'applique. */
+  protected dailyUncapped = false;
 
   /** Meme calcul que le backend (SoloAdjustment), sur un quiz type. */
   protected preview(): string {
@@ -125,6 +134,7 @@ export default class Fraud {
       priceIncreasePercent: this.draft.priceIncreasePercent ?? 0,
       durationDecreasePercent: this.draft.durationDecreasePercent ?? 0,
       questionsIncreasePercent: this.draft.questionsIncreasePercent ?? 0,
+      dailyPlays: this.dailyUncapped ? 0 : this.draft.dailyPlays ?? 1,
     };
     const request = this.editingId == null
       ? this.api.createFraudProfile(input)

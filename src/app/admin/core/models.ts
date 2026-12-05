@@ -512,6 +512,10 @@ export interface Quiz {
   soloCashbackPercent?: number | null;
   /** Solo : % du prix rendu pour une seule erreur tel qu'il s'applique (reglages globaux compris) ; null sans cashback. */
   cashbackPercent?: number | null;
+  /** Solo, reglage du quiz : parties par sujet et par jour ; null = valeur globale, 0 = illimite. */
+  soloDailyPlaysSetting?: number | null;
+  /** Solo : parties par sujet et par jour telles qu'elles s'appliquent (valeur globale comprise) ; 0 = illimite. */
+  soloDailyPlays?: number | null;
   minScoreThreshold: number;
   closingCountdownMinutes: number;
   startDelayMinutes: number;
@@ -1161,6 +1165,8 @@ export interface PlayerAppConfig {
   soloQuizzesVisible: boolean;
   /** Premiere partie solo payante offerte, une fois par compte et par groupe de comptes lies. */
   firstSoloFreeEnabled: boolean;
+  /** Parties solo par sujet et par jour, valeur globale : 1 par defaut, 0 = illimite, 100 au plus. */
+  soloDailyPlays: number;
 }
 
 /**
@@ -1176,6 +1182,8 @@ export interface FraudProfile {
   durationDecreasePercent: number;
   /** Hausse du nombre de questions, 0 a 100 %. */
   questionsIncreasePercent: number;
+  /** Parties solo par sujet et par jour au plus (1 par defaut) ; 0 = pas de plafond propre. */
+  dailyPlays: number;
   suspectCount: number;
 }
 
@@ -1184,6 +1192,7 @@ export interface FraudProfileInput {
   priceIncreasePercent: number;
   durationDecreasePercent: number;
   questionsIncreasePercent: number;
+  dailyPlays: number;
 }
 
 /** Joueur suspecte de fraude et son profil. */

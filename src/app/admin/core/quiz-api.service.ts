@@ -104,6 +104,11 @@ export class QuizApi {
 
   /** Solo : active ou coupe l'anti-fraude sur ce quiz. S'applique aux parties suivantes. */
   /** Solo : cashback du quasi sans-faute sur ce quiz ; null = taux global, 0 = aucun, 1 a 100 = taux propre. */
+  /** Solo : parties par sujet et par jour ; null = valeur globale, 0 = illimite, 1 a 100 = limite propre. */
+  setDailyPlays(id: number, plays: number | null): Observable<Quiz> {
+    return this.http.post<Quiz>(`${this.base}/${id}/daily-plays`, { plays });
+  }
+
   setCashback(id: number, percent: number | null): Observable<Quiz> {
     return this.http.post<Quiz>(`${this.base}/${id}/cashback`, { percent });
   }

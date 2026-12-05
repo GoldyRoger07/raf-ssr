@@ -29,6 +29,7 @@
         <th class="text-right">Prix d'entree</th>
         <th class="text-right">Temps par question</th>
         <th class="text-right">Questions</th>
+        <th class="text-right">Parties par jour</th>
         <th class="text-right">Joueurs</th>
         <th></th>
       </tr>
@@ -39,6 +40,7 @@
         <td class="text-right">+{{ p.priceIncreasePercent }} %</td>
         <td class="text-right">-{{ p.durationDecreasePercent }} %</td>
         <td class="text-right">+{{ p.questionsIncreasePercent }} %</td>
+        <td class="text-right">{{ p.dailyPlays === 0 ? 'Limite du quiz' : p.dailyPlays + ' au plus' }}</td>
         <td class="text-right">{{ p.suspectCount }}</td>
         <td class="whitespace-nowrap text-right">
           <p-button icon="pi pi-pencil" severity="secondary" [text]="true" ariaLabel="Modifier" (onClick)="editProfile(p)" />
@@ -119,6 +121,16 @@
       Hausse du nombre de questions (0 a {{ limits.questions }} %)
       <p-inputnumber [(ngModel)]="draft.questionsIncreasePercent" [min]="0" [max]="limits.questions" suffix=" %" [showButtons]="true" />
     </label>
+    <div class="flex flex-col gap-1 text-sm">
+      <label for="fraud-daily-plays">Parties par sujet et par jour, au plus (1 a {{ limits.dailyPlays }})</label>
+      <div class="flex items-center gap-3">
+        <p-inputnumber inputId="fraud-daily-plays" [(ngModel)]="draft.dailyPlays" [min]="1" [max]="limits.dailyPlays"
+                       [showButtons]="true" [disabled]="dailyUncapped" inputStyleClass="w-16" />
+        <p-checkbox inputId="fraud-daily-uncapped" [binary]="true" [(ngModel)]="dailyUncapped" />
+        <label for="fraud-daily-uncapped">Pas de plafond : limite du quiz</label>
+      </div>
+      <span class="text-xs text-slate-500">La plus basse entre ce plafond et la limite du quiz s'applique.</span>
+    </div>
     <p class="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
       Exemple, quiz a 5 credits, 20 s par question et 10 questions : {{ preview() }}.
       Arrondis contre le joueur : prix et questions vers le haut, secondes vers le bas.

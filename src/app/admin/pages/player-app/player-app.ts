@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -17,7 +18,7 @@ import { PlayerAppConfig, SoloCashbackConfig } from '../../core/models';
  */
 @Component({
   selector: 'admin-player-app',
-  imports: [FormsModule, ButtonModule, InputNumberModule, MessageModule, ToggleSwitchModule],
+  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, MessageModule, ToggleSwitchModule],
   templateUrl: './player-app.html',
 })
 export default class PlayerApp {
@@ -43,6 +44,7 @@ export default class PlayerApp {
       next: (config) => {
         this.config.set(config);
         this.reminderDelay = config.emailReminderDelaySeconds;
+        this.showDailyPlays(config);
         this.loading.set(false);
       },
       error: (error) => {
@@ -66,6 +68,41 @@ export default class PlayerApp {
         ? { summary: 'Premiere partie solo offerte', detail: "Les joueurs qui n'ont jamais paye de partie solo jouent la premiere gratuitement." }
         : { summary: 'Offre coupee', detail: 'Toutes les parties solo payantes sont de nouveau facturees.' },
     );
+  }
+
+  /** Parties solo par sujet et par jour : nombre ou « Illimite », enregistre avec le bouton. */
+  protected dailyPlays = 1;
+  protected dailyPlaysUnlimited = false;
+
+  private showDailyPlays(config: PlayerAppConfig): void {
+    this.dailyPlaysUnlimited = config.soloDailyPlays === 0;
+    this.dailyPlays = config.soloDailyPlays === 0 ? 1 : config.soloDailyPlays;
+  }
+
+  private dailyPlaysValue(): number {
+    return this.dailyPlaysUnlimited ? 0 : this.dailyPlays;
+  }
+
+  protected dailyPlaysChanged(): boolean {
+    const c = this.config();
+    return !!c && c.soloDailyPlays !== this.dailyPlaysValue();
+  }
+
+  protected dailyPlaysValid(): boolean {
+    const d = this.dailyPlays;
+    return this.dailyPlaysUnlimited || (Number.isInteger(d) && d >= 1 && d <= 100);
+  }
+
+  protected saveDailyPlays(): void {
+    if (!this.dailyPlaysValid()) {
+      return;
+    }
+    this.save({ soloDailyPlays: this.dailyPlaysValue() }, (config) => ({
+      summary: 'Parties solo par jour enregistrees',
+      detail: config.soloDailyPlays === 0
+        ? "Les joueurs peuvent rejouer un sujet autant qu'ils veulent (sauf quiz avec sa propre limite)."
+        : `${config.soloDailyPlays} partie(s) par sujet et par jour (sauf quiz avec sa propre limite).`,
+    }));
   }
 
   protected setEmailReminder(enabled: boolean): void {
@@ -184,12 +221,14 @@ export default class PlayerApp {
         this.saving.set(false);
         this.config.set(config);
         this.reminderDelay = config.emailReminderDelaySeconds;
+        this.showDailyPlays(config);
         this.messages.add({ severity: 'success', ...message(config) });
       },
       error: (error) => {
         this.saving.set(false);
         this.config.set(previous);
         this.reminderDelay = previous.emailReminderDelaySeconds;
+        this.showDailyPlays(previous);
         this.messages.add({ severity: 'error', summary: 'Enregistrement impossible', detail: errorMessage(error), life: 8000 });
       },
     });
