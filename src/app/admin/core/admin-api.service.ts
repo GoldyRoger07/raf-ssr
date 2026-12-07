@@ -60,6 +60,10 @@ import {
   WithdrawalFilters,
   WithdrawalSort,
   AnnouncementStatus,
+  FreemiumConfig,
+  FreemiumQuizChoice,
+  FreemiumStats,
+  FreemiumSubject,
 } from './models';
 
 /** Appels du back-office au backend (endpoints /api/admin). */
@@ -778,5 +782,32 @@ export class AdminApi {
     linkPath: string | null;
   }): Observable<AnnouncementTestResult> {
     return this.http.post<AnnouncementTestResult>(`${this.base}/announcements/test`, request);
+  }
+
+  // --- Freemium : entrainement gratuit relie aux quiz solo payants
+
+  freemium(): Observable<FreemiumConfig> {
+    return this.http.get<FreemiumConfig>(`${this.base}/freemium`);
+  }
+
+  setFreemium(config: FreemiumConfig): Observable<FreemiumConfig> {
+    return this.http.put<FreemiumConfig>(`${this.base}/freemium`, config);
+  }
+
+  freemiumSubjects(): Observable<FreemiumSubject[]> {
+    return this.http.get<FreemiumSubject[]>(`${this.base}/freemium/subjects`);
+  }
+
+  freemiumQuizzes(): Observable<FreemiumQuizChoice[]> {
+    return this.http.get<FreemiumQuizChoice[]>(`${this.base}/freemium/quizzes`);
+  }
+
+  /** dailyLimit null = limite globale ; quizId null = aucun quiz relie. */
+  setFreemiumSubject(categoryId: number, dailyLimit: number | null, quizId: number | null): Observable<FreemiumSubject> {
+    return this.http.put<FreemiumSubject>(`${this.base}/freemium/subjects/${categoryId}`, { dailyLimit, quizId });
+  }
+
+  freemiumStats(days: number): Observable<FreemiumStats> {
+    return this.http.get<FreemiumStats>(`${this.base}/freemium/stats`, { params: { days } });
   }
 }

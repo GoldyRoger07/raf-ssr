@@ -1,0 +1,189 @@
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold">Freemium</h1>
+  <p class="text-sm text-slate-500">
+    L'entrainement gratuit sert de porte d'entree aux quiz solo payants. Chaque sujet d'entrainement est relie a la main a
+    un quiz solo : il est propose au joueur quand ses entrainements du jour sont epuises. Un rappel unique (dans l'app et
+    par email) part apres quelques entrainements sans aucune partie solo. Le gratuit ne rapporte que de l'XP : ni argent,
+    ni credits, ni classement solo, ni cles. Ses questions restent celles du sujet d'entrainement : le quiz payant n'est
+    jamais devoile. Les sujets se creent dans <a routerLink="/admin/categories" class="text-primary underline">Categories</a>
+    (colonne Entrainement).
+  </p>
+</div>
+
+@if (error(); as message) {
+  <p-message severity="error" [text]="message" styleClass="mb-4" />
+}
+
+@if (config(); as c) {
+  <section class="mb-6 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex flex-wrap items-center gap-3 px-5 py-4">
+      <i class="pi pi-gift text-2xl text-emerald-600"></i>
+      <div class="min-w-64 flex-1">
+        <h2 class="font-semibold">Reglages</h2>
+        <p class="text-sm text-slate-500">
+          Coupe : l'entrainement fonctionne comme avant, sans proposition ni rappel (les limites restent appliquees).
+          Entrainements par jour : partages par les sujets sans limite propre, par compte.
+        </p>
+      </div>
+      <label for="freemium-limit" class="text-sm">Entrainements / jour</label>
+      <p-inputnumber inputId="freemium-limit" [(ngModel)]="dailyLimit" [min]="1" [max]="50" [showButtons]="true"
+                     [disabled]="busy()" inputStyleClass="w-16" />
+      <label for="freemium-reminder" class="text-sm">Rappel apres</label>
+      <p-inputnumber inputId="freemium-reminder" [(ngModel)]="reminderAfter" [min]="1" [max]="100" [showButtons]="true"
+                     suffix=" entr." [disabled]="busy()" inputStyleClass="w-24" />
+      <p-toggleswitch inputId="freemium-on" [(ngModel)]="enabled" [disabled]="busy()" />
+      <label for="freemium-on" class="w-16 text-sm font-medium">{{ enabled ? 'Active' : 'Coupe' }}</label>
+      <p-button label="Enregistrer" icon="pi pi-check" size="small" [loading]="busy()"
+                [disabled]="!configChanged(c) || !reminderAfter || !dailyLimit" (onClick)="saveConfig()" />
+    </div>
+  </section>
+}
+
+<section class="mb-6 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+  <div class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+    <h2 class="font-semibold">Sujets d'entrainement</h2>
+    <p class="text-sm text-slate-500">
+      Limite propre : vide = limite globale ; sinon ce sujet se compte a part. Quiz relie : seul un quiz ouvert, visible et
+      hors test est propose aux joueurs.
+    </p>
+  </div>
+  <p-table [value]="subjects()" dataKey="categoryId" styleClass="p-datatable-sm">
+    <ng-template #header>
+      <tr>
+        <th>Sujet</th>
+        <th class="w-40">Limite propre / jour</th>
+        <th>Quiz solo relie</th>
+        <th class="w-28 text-center">Propose</th>
+        <th class="w-32"></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-s>
+      <tr>
+        <td>
+          {{ s.name }}
+          @if (!s.active) {
+            <p-tag severity="secondary" value="inactif" styleClass="ml-2" />
+          }
+        </td>
+        <td>
+          <p-inputnumber [(ngModel)]="drafts[s.categoryId].dailyLimit" [min]="1" [max]="50" placeholder="globale"
+                         [disabled]="busy()" inputStyleClass="w-24" [ariaLabel]="'Limite de ' + s.name" />
+        </td>
+        <td>
+          <p-select [options]="quizzes()" [(ngModel)]="drafts[s.categoryId].quizId" optionLabel="label"
+                    optionValue="value" [filter]="true" filterBy="label" [disabled]="busy()" styleClass="w-full"
+                    [ariaLabel]="'Quiz relie a ' + s.name" />
+        </td>
+        <td class="text-center">
+          @if (s.quizId) {
+            <i [class]="s.quizOffered ? 'pi pi-check text-green-600' : 'pi pi-pause text-orange-500'"
+               [title]="s.quizOffered ? 'Propose aux joueurs' : 'Quiz pas ouvert aux joueurs (' + status(s.quizStatus) + ', masque ou solo coupe)'"></i>
+          } @else {
+            <i class="pi pi-minus text-slate-400"></i>
+          }
+        </td>
+        <td class="text-right">
+          <p-button label="Enregistrer" size="small" [text]="true" [loading]="busy()"
+                    [disabled]="!subjectChanged(s)" (onClick)="saveSubject(s)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="5" class="text-center text-slate-500">Aucun sujet d'entrainement.</td></tr>
+    </ng-template>
+  </p-table>
+</section>
+
+<section class="mb-6 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+  <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+    <div class="min-w-64 flex-1">
+      <h2 class="font-semibold">Statistiques</h2>
+      <p class="text-sm text-slate-500">
+        Comptes de test exclus. Converti : a joue une partie solo payante (pas la 1re partie offerte) apres son premier
+        entrainement. Par sujet : vers le quiz relie au sujet.
+      </p>
+    </div>
+    <p-selectbutton [options]="periods" [(ngModel)]="days" optionLabel="label" optionValue="value"
+                    [allowEmpty]="false" (ngModelChange)="loadStats()" />
+  </div>
+
+  @if (stats(); as st) {
+    <div class="grid grid-cols-2 gap-4 px-5 py-4 md:grid-cols-4">
+      <div>
+        <p class="text-sm text-slate-500">Joueurs gratuits</p>
+        <p class="text-2xl font-semibold">{{ st.freePlayers }}</p>
+        <p class="text-xs text-slate-500">{{ st.freeGames }} entrainement(s)</p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">Taux de conversion</p>
+        <p class="text-2xl font-semibold">{{ st.conversionPercent }} %</p>
+        <p class="text-xs text-slate-500">{{ st.converted }} joueur(s) passe(s) au payant</p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">Rappels envoyes</p>
+        <p class="text-2xl font-semibold">{{ st.remindersSent }}</p>
+      </div>
+      <div>
+        <p class="text-sm text-slate-500">Effet des rappels</p>
+        <p class="text-2xl font-semibold">{{ st.reminderConversionPercent }} %</p>
+        <p class="text-xs text-slate-500">
+          {{ st.convertedAfterReminder }} joueur(s), {{ st.paidGamesAfterReminder }} partie(s) payante(s) ensuite
+        </p>
+      </div>
+    </div>
+
+    <h3 class="px-5 pt-2 text-sm font-semibold">Conversion par sujet</h3>
+    <p-table [value]="st.subjects" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th>Sujet</th>
+          <th>Quiz relie</th>
+          <th class="text-right">Joueurs</th>
+          <th class="text-right">Entrainements</th>
+          <th class="text-right">Convertis</th>
+          <th class="text-right">Taux</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-s>
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>
+            @if (s.quizId) {
+              <a [routerLink]="['/admin/quiz', s.quizId]" class="text-primary underline">{{ s.quizTitle }}</a>
+            } @else {
+              <span class="text-slate-400">aucun</span>
+            }
+          </td>
+          <td class="text-right">{{ s.players }}</td>
+          <td class="text-right">{{ s.games }}</td>
+          <td class="text-right">{{ s.converted }}</td>
+          <td class="text-right">{{ s.quizId ? s.conversionPercent + ' %' : '-' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="6" class="text-center text-slate-500">Aucun entrainement sur la periode.</td></tr>
+      </ng-template>
+    </p-table>
+
+    <h3 class="px-5 pt-4 text-sm font-semibold">Joueurs gratuits actifs par jour</h3>
+    <p-table [value]="st.daily" styleClass="p-datatable-sm">
+      <ng-template #header>
+        <tr>
+          <th>Jour (UTC)</th>
+          <th class="text-right">Joueurs</th>
+          <th class="text-right">Entrainements</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-d>
+        <tr>
+          <td>{{ d.day }}</td>
+          <td class="text-right">{{ d.players }}</td>
+          <td class="text-right">{{ d.games }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="3" class="text-center text-slate-500">Aucun entrainement sur la periode.</td></tr>
+      </ng-template>
+    </p-table>
+  }
+</section>

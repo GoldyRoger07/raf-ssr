@@ -1293,3 +1293,54 @@ export interface AntiFraudAutoResult {
   added: number;
   overview: AntiFraudOverview;
 }
+
+/** Freemium : l'entrainement gratuit relie aux quiz solo payants. */
+export interface FreemiumConfig {
+  enabled: boolean;
+  /** Rappel unique apres ce nombre d'entrainements termines sans partie solo. */
+  reminderAfter: number;
+  /** Entrainements par jour des sujets sans limite propre. */
+  dailyLimit: number;
+}
+
+/** Un sujet d'entrainement : limite propre (null = globale) et quiz solo relie. */
+export interface FreemiumSubject {
+  categoryId: number;
+  name: string;
+  active: boolean;
+  dailyLimit: number | null;
+  quizId: number | null;
+  quizTitle: string | null;
+  quizStatus: string | null;
+  /** Le quiz relie est jouable maintenant : il est propose aux joueurs. */
+  quizOffered: boolean;
+}
+
+export interface FreemiumQuizChoice {
+  id: number;
+  title: string;
+  status: string;
+}
+
+export interface FreemiumStats {
+  days: number;
+  freePlayers: number;
+  freeGames: number;
+  converted: number;
+  conversionPercent: number;
+  subjects: {
+    categoryId: number;
+    name: string;
+    quizId: number | null;
+    quizTitle: string | null;
+    players: number;
+    games: number;
+    converted: number;
+    conversionPercent: number;
+  }[];
+  daily: { day: string; players: number; games: number }[];
+  remindersSent: number;
+  convertedAfterReminder: number;
+  reminderConversionPercent: number;
+  paidGamesAfterReminder: number;
+}

@@ -176,6 +176,12 @@ export default [
             loadComponent: () => import('./pages/bounties/bounties'),
           },
           {
+            path: 'freemium',
+            title: 'Freemium - RAF Admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/freemium/freemium'),
+          },
+          {
             path: 'messages',
             title: 'Messages aux joueurs - RAF Admin',
             canActivate: [adminGuard],
