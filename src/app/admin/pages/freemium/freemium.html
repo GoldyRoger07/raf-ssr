@@ -22,19 +22,23 @@
         <h2 class="font-semibold">Reglages</h2>
         <p class="text-sm text-slate-500">
           Coupe : l'entrainement fonctionne comme avant, sans proposition ni rappel (les limites restent appliquees).
-          Entrainements par jour : partages par les sujets sans limite propre, par compte.
+          Entrainements par jour : partages par les sujets sans limite propre, par compte. Questions : par partie
+          d'entrainement, pour les sujets sans valeur propre ; une partie deja lancee garde son nombre.
         </p>
       </div>
       <label for="freemium-limit" class="text-sm">Entrainements / jour</label>
       <p-inputnumber inputId="freemium-limit" [(ngModel)]="dailyLimit" [min]="1" [max]="50" [showButtons]="true"
                      [disabled]="busy()" inputStyleClass="w-16" />
+      <label for="freemium-questions" class="text-sm">Questions / entrainement</label>
+      <p-inputnumber inputId="freemium-questions" [(ngModel)]="questions" [min]="minQuestions" [max]="maxQuestions"
+                     [showButtons]="true" [disabled]="busy()" inputStyleClass="w-16" />
       <label for="freemium-reminder" class="text-sm">Rappel apres</label>
       <p-inputnumber inputId="freemium-reminder" [(ngModel)]="reminderAfter" [min]="1" [max]="100" [showButtons]="true"
                      suffix=" entr." [disabled]="busy()" inputStyleClass="w-24" />
       <p-toggleswitch inputId="freemium-on" [(ngModel)]="enabled" [disabled]="busy()" />
       <label for="freemium-on" class="w-16 text-sm font-medium">{{ enabled ? 'Active' : 'Coupe' }}</label>
       <p-button label="Enregistrer" icon="pi pi-check" size="small" [loading]="busy()"
-                [disabled]="!configChanged(c) || !reminderAfter || !dailyLimit" (onClick)="saveConfig()" />
+                [disabled]="!configChanged(c) || !reminderAfter || !dailyLimit || !questions" (onClick)="saveConfig()" />
     </div>
   </section>
 }
@@ -43,8 +47,9 @@
   <div class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
     <h2 class="font-semibold">Sujets d'entrainement</h2>
     <p class="text-sm text-slate-500">
-      Limite propre : vide = limite globale ; sinon ce sujet se compte a part. Quiz relie : seul un quiz ouvert, visible et
-      hors test est propose aux joueurs.
+      Limite propre : vide = limite globale ; sinon ce sujet se compte a part. Questions : vide = valeur globale ; un sujet
+      qui a moins de questions publiees donne une partie plus courte, et il est masque sous {{ minQuestions }}. Quiz relie :
+      seul un quiz ouvert, visible et hors test est propose aux joueurs.
     </p>
   </div>
   <p-table [value]="subjects()" dataKey="categoryId" styleClass="p-datatable-sm">
@@ -52,6 +57,7 @@
       <tr>
         <th>Sujet</th>
         <th class="w-40">Limite propre / jour</th>
+        <th class="w-44">Questions / entrainement</th>
         <th>Quiz solo relie</th>
         <th class="w-28 text-center">Propose</th>
         <th class="w-32"></th>
@@ -68,6 +74,19 @@
         <td>
           <p-inputnumber [(ngModel)]="drafts[s.categoryId].dailyLimit" [min]="1" [max]="50" placeholder="globale"
                          [disabled]="busy()" inputStyleClass="w-24" [ariaLabel]="'Limite de ' + s.name" />
+        </td>
+        <td>
+          <p-inputnumber [(ngModel)]="drafts[s.categoryId].questions" [min]="minQuestions" [max]="maxQuestions"
+                         placeholder="globale" [disabled]="busy()" inputStyleClass="w-24"
+                         [ariaLabel]="'Questions par entrainement de ' + s.name" />
+          <div class="mt-1 text-xs" [class.text-orange-600]="perGame(s) < minQuestions"
+               [class.text-slate-500]="perGame(s) >= minQuestions">
+            @if (perGame(s) < minQuestions) {
+              Masque : {{ s.publishedQuestions }} question(s) publiee(s)
+            } @else {
+              Partie de {{ perGame(s) }} questions ({{ s.publishedQuestions }} publiees)
+            }
+          </div>
         </td>
         <td>
           <p-select [options]="quizzes()" [(ngModel)]="drafts[s.categoryId].quizId" optionLabel="label"
@@ -89,7 +108,7 @@
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      <tr><td colspan="5" class="text-center text-slate-500">Aucun sujet d'entrainement.</td></tr>
+      <tr><td colspan="6" class="text-center text-slate-500">Aucun sujet d'entrainement.</td></tr>
     </ng-template>
   </p-table>
 </section>

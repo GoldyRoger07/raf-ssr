@@ -1301,6 +1301,8 @@ export interface FreemiumConfig {
   reminderAfter: number;
   /** Entrainements par jour des sujets sans limite propre. */
   dailyLimit: number;
+  /** Questions par entrainement des sujets sans valeur propre (3 a 30). */
+  questions: number;
 }
 
 /** Un sujet d'entrainement : limite propre (null = globale) et quiz solo relie. */
@@ -1309,6 +1311,10 @@ export interface FreemiumSubject {
   name: string;
   active: boolean;
   dailyLimit: number | null;
+  /** Questions par entrainement propres au sujet (null = valeur globale). */
+  questions: number | null;
+  /** Questions publiees du sujet : une partie n'en a jamais plus. */
+  publishedQuestions: number;
   quizId: number | null;
   quizTitle: string | null;
   quizStatus: string | null;

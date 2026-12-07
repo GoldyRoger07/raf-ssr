@@ -803,8 +803,10 @@ export class AdminApi {
   }
 
   /** dailyLimit null = limite globale ; quizId null = aucun quiz relie. */
-  setFreemiumSubject(categoryId: number, dailyLimit: number | null, quizId: number | null): Observable<FreemiumSubject> {
-    return this.http.put<FreemiumSubject>(`${this.base}/freemium/subjects/${categoryId}`, { dailyLimit, quizId });
+  setFreemiumSubject(categoryId: number, dailyLimit: number | null, questions: number | null,
+                     quizId: number | null): Observable<FreemiumSubject> {
+    return this.http.put<FreemiumSubject>(`${this.base}/freemium/subjects/${categoryId}`,
+      { dailyLimit, questions, quizId });
   }
 
   freemiumStats(days: number): Observable<FreemiumStats> {

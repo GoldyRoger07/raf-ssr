@@ -15,11 +15,19 @@ import { AdminApi } from '../../core/admin-api.service';
 import { errorMessage } from '../../core/api';
 import { FreemiumConfig, FreemiumQuizChoice, FreemiumStats, FreemiumSubject } from '../../core/models';
 
-/** Saisie en cours d'un sujet : limite propre (null = globale) et quiz relie (null = aucun). */
+/**
+ * Saisie en cours d'un sujet : limite propre et questions par entrainement (null = valeur
+ * globale), quiz relie (null = aucun).
+ */
 interface SubjectDraft {
   dailyLimit: number | null;
+  questions: number | null;
   quizId: number | null;
 }
+
+/** Bornes des questions par entrainement, comme le backend (PracticeService). */
+export const MIN_QUESTIONS = 3;
+export const MAX_QUESTIONS = 30;
 
 /**
  * Freemium : l'entrainement gratuit sert de porte d'entree aux quiz solo payants. Chaque sujet
@@ -56,6 +64,9 @@ export default class Freemium {
   protected enabled = false;
   protected reminderAfter: number | null = 5;
   protected dailyLimit: number | null = 3;
+  protected questions: number | null = 5;
+  protected readonly minQuestions = MIN_QUESTIONS;
+  protected readonly maxQuestions = MAX_QUESTIONS;
   protected drafts: Record<number, SubjectDraft> = {};
 
   protected days = 30;
@@ -92,15 +103,18 @@ export default class Freemium {
   }
 
   protected configChanged(c: FreemiumConfig): boolean {
-    return this.enabled !== c.enabled || this.reminderAfter !== c.reminderAfter || this.dailyLimit !== c.dailyLimit;
+    return this.enabled !== c.enabled || this.reminderAfter !== c.reminderAfter || this.dailyLimit !== c.dailyLimit
+      || this.questions !== c.questions;
   }
 
   protected saveConfig(): void {
-    if (!this.reminderAfter || !this.dailyLimit) {
+    if (!this.reminderAfter || !this.dailyLimit || !this.questions) {
       return;
     }
     this.busy.set(true);
-    this.api.setFreemium({ enabled: this.enabled, reminderAfter: this.reminderAfter, dailyLimit: this.dailyLimit })
+    this.api.setFreemium({
+      enabled: this.enabled, reminderAfter: this.reminderAfter, dailyLimit: this.dailyLimit, questions: this.questions,
+    })
       .subscribe({
         next: (config) => {
           this.showConfig(config);
@@ -115,16 +129,24 @@ export default class Freemium {
 
   protected subjectChanged(s: FreemiumSubject): boolean {
     const d = this.drafts[s.categoryId];
-    return !!d && (d.dailyLimit !== s.dailyLimit || d.quizId !== s.quizId);
+    return !!d && (d.dailyLimit !== s.dailyLimit || d.questions !== s.questions || d.quizId !== s.quizId);
+  }
+
+  /** Questions d'une partie sur ce sujet : son reglage (ou le global), au plus ses questions publiees. */
+  protected perGame(s: FreemiumSubject): number {
+    const wanted = this.drafts[s.categoryId]?.questions || this.config()?.questions || 5;
+    return Math.min(wanted, s.publishedQuestions);
   }
 
   protected saveSubject(s: FreemiumSubject): void {
     const d = this.drafts[s.categoryId];
     this.busy.set(true);
-    this.api.setFreemiumSubject(s.categoryId, d.dailyLimit || null, d.quizId).subscribe({
+    this.api.setFreemiumSubject(s.categoryId, d.dailyLimit || null, d.questions || null, d.quizId).subscribe({
       next: (updated) => {
         this.subjects.update((list) => list.map((x) => (x.categoryId === updated.categoryId ? updated : x)));
-        this.drafts[updated.categoryId] = { dailyLimit: updated.dailyLimit, quizId: updated.quizId };
+        this.drafts[updated.categoryId] = {
+          dailyLimit: updated.dailyLimit, questions: updated.questions, quizId: updated.quizId,
+        };
         this.done(updated.name, updated.quizId && !updated.quizOffered
           ? "Enregistre. Le quiz relie n'est pas ouvert aux joueurs : rien n'est propose pour l'instant."
           : 'Enregistre.');
@@ -144,7 +166,8 @@ export default class Freemium {
     this.api.freemiumSubjects().subscribe({
       next: (list) => {
         this.subjects.set(list);
-        this.drafts = Object.fromEntries(list.map((s) => [s.categoryId, { dailyLimit: s.dailyLimit, quizId: s.quizId }]));
+        this.drafts = Object.fromEntries(list.map((s) => [s.categoryId,
+          { dailyLimit: s.dailyLimit, questions: s.questions, quizId: s.quizId }]));
       },
       error: (error) => this.error.set(errorMessage(error)),
     });
@@ -155,6 +178,7 @@ export default class Freemium {
     this.enabled = config.enabled;
     this.reminderAfter = config.reminderAfter;
     this.dailyLimit = config.dailyLimit;
+    this.questions = config.questions;
   }
 
   private done(summary: string, detail: string): void {
