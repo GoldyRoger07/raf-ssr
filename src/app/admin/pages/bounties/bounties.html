@@ -153,7 +153,11 @@
               }
             }
           </td>
-          <td class="max-w-xs text-sm">{{ k.hint ?? '-' }}</td>
+          <td class="max-w-xs text-sm">
+            {{ k.hint ?? '-' }}
+            @if (k.hint2) { <div class="text-xs text-amber-700 dark:text-amber-400">2e : {{ k.hint2 }}</div> }
+            @if (k.hint3) { <div class="text-xs text-violet-700 dark:text-violet-400">3e : {{ k.hint3 }}</div> }
+          </td>
           <td class="text-sm">
             {{ k.foundCount }} joueur(s)
             @if (k.firstFinderName) {
@@ -234,6 +238,14 @@
       <label class="flex flex-col gap-1 text-sm">
         Indice (facultatif, visible des joueurs : ne nommez pas le quiz)
         <textarea pTextarea rows="3" maxlength="500" [(ngModel)]="keyForm.hint"></textarea>
+      </label>
+      <label class="flex flex-col gap-1 text-sm">
+        2e indice (facultatif, mode abonnement : abonnes Chasseur et Legende)
+        <textarea pTextarea rows="2" maxlength="500" [(ngModel)]="keyForm.hint2"></textarea>
+      </label>
+      <label class="flex flex-col gap-1 text-sm">
+        3e indice (facultatif, mode abonnement : plan Legende seulement)
+        <textarea pTextarea rows="2" maxlength="500" [(ngModel)]="keyForm.hint3"></textarea>
       </label>
     </div>
     <ng-template #footer>

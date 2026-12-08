@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { TPipe } from '../i18n';
+import { loadPublicPlans, publicPlans } from '../plans-data';
 import { MAIN_NAV, SITE } from '../site';
 import { LangSelect } from '../ui/lang-select';
 
@@ -22,7 +23,7 @@ import { LangSelect } from '../ui/lang-select';
         </a>
 
         <ul class="links">
-          @for (item of nav; track item.path) {
+          @for (item of nav(); track item.path) {
             <li>
               <a [routerLink]="item.path" routerLinkActive="active">{{ item.label | t }}</a>
             </li>
@@ -45,7 +46,7 @@ import { LangSelect } from '../ui/lang-select';
       </nav>
 
       <div id="site-menu" class="menu" [class.open]="menuOpen()">
-        @for (item of nav; track item.path) {
+        @for (item of nav(); track item.path) {
           <a [routerLink]="item.path" routerLinkActive="active">{{ item.label | t }}</a>
         }
         <a class="btn3d" [href]="site.playerAppUrl">{{ 'Jouer maintenant' | t }}</a>
@@ -142,7 +143,10 @@ import { LangSelect } from '../ui/lang-select';
 })
 export class SiteHeader {
   protected readonly site = SITE;
-  protected readonly nav = MAIN_NAV;
+  /** Le lien « Abonnements » n'apparait que si le mode est allume. */
+  protected readonly nav = computed(() => publicPlans()?.enabled
+    ? [...MAIN_NAV.slice(0, 2), { label: 'Abonnements', path: '/abonnements' }, ...MAIN_NAV.slice(2)]
+    : MAIN_NAV);
   protected readonly scrolled = signal(false);
   protected readonly menuOpen = signal(false);
 
@@ -157,6 +161,7 @@ export class SiteHeader {
       .subscribe(() => this.menuOpen.set(false));
 
     afterNextRender(() => {
+      loadPublicPlans();
       const onScroll = () => this.scrolled.set(window.scrollY > 24);
       onScroll();
       window.addEventListener('scroll', onScroll, { passive: true });

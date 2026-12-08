@@ -32,6 +32,9 @@ export interface BountyKey {
   name: string;
   color: string;
   hint: string | null;
+  /** Mode abonnement : 2e indice (abonnes) et 3e indice (plan le plus haut). */
+  hint2: string | null;
+  hint3: string | null;
   quizId: number | null;
   quizTitle: string | null;
   placedAt: string | null;
@@ -127,7 +130,8 @@ export class BountyApi {
   }
 
   updateKey(id: number, keyId: number,
-            body: { name: string; color: string; hint: string | null; quizId: number | null }): Observable<BountyDetail> {
+            body: { name: string; color: string; hint: string | null; hint2: string | null; hint3: string | null;
+              quizId: number | null }): Observable<BountyDetail> {
     return this.http.put<BountyDetail>(`${this.base}/${id}/keys/${keyId}`, body);
   }
 

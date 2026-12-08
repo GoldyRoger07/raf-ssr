@@ -1,0 +1,73 @@
+@if (error(); as message) {
+  <p class="py-4 text-center text-red-600">{{ message }}</p>
+}
+@if (data(); as d) {
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <span class="rounded-full px-3 py-1 text-sm font-semibold"
+          [class]="d.current.plan.code === 'FREE'
+            ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+            : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'">
+      {{ d.current.plan.name }}
+    </span>
+    @if (d.current.periodEnd) {
+      <span class="text-[14px]">jusqu'au {{ d.current.periodEnd | haitiDate }}</span>
+      <span class="text-[13px] text-slate-500">
+        {{ sourceLabels[d.current.source || ''] || d.current.source }} ·
+        {{ d.current.autoRenew ? 'renouvellement automatique' : 'sans renouvellement' }}
+        @if (d.current.nextPlan) { · puis {{ d.current.nextPlan.name }} }
+      </span>
+    } @else {
+      <span class="text-[13px] text-slate-500">Pas d'abonnement en cours.</span>
+    }
+    @if (superAdmin()) {
+      <p-button label="Offrir un abonnement" icon="pi pi-gift" size="small" [rounded]="true" styleClass="ml-auto"
+                (onClick)="openGift()" />
+    }
+  </div>
+
+  <div class="overflow-hidden rounded-xl ring-1 ring-black/5 dark:ring-white/10">
+    @for (e of d.events; track e.id) {
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 px-3 py-2 text-[13px]
+                  last:border-b-0 dark:border-slate-800">
+        <span class="w-40 shrink-0 text-slate-500">{{ e.createdAt | haitiDate }}</span>
+        <span class="font-medium">{{ eventLabels[e.kind] || e.kind }}</span>
+        <span>{{ planName(e.planCode) }}@if (e.previousPlan) { <span class="text-slate-500"> (avant : {{ planName(e.previousPlan) }})</span> }</span>
+        @if (e.creditsPaid) { <span>{{ e.creditsPaid | credits }}</span> }
+        @if (e.discountPercent) { <span class="text-emerald-600">-{{ e.discountPercent }} % ({{ e.promoCode }})</span> }
+        @else if (e.promoCode) { <span class="text-emerald-600">code {{ e.promoCode }}</span> }
+        @if (e.periodEnd) { <span class="text-slate-500">→ {{ e.periodEnd | haitiDate }}</span> }
+        @if (e.actorName || e.reason) {
+          <span class="text-slate-500">{{ e.actorName }}@if (e.reason) { : {{ e.reason }} }</span>
+        }
+      </div>
+    } @empty {
+      <p class="px-3 py-6 text-center text-slate-500">Aucun evenement d'abonnement.</p>
+    }
+  </div>
+}
+
+<p-dialog header="Offrir un abonnement" [visible]="giftOpen()" (visibleChange)="giftOpen.set($event)" [modal]="true"
+          [style]="{ width: '28rem' }" [draggable]="false">
+  <div class="space-y-3">
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">Plan</span>
+      <p-select [options]="paidPlans()" [(ngModel)]="giftPlan" optionLabel="label" optionValue="value" styleClass="w-full" />
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">Jours offerts</span>
+      <p-inputnumber [(ngModel)]="giftDays" [min]="1" [max]="365" inputStyleClass="w-full" />
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">Motif (obligatoire, trace)</span>
+      <input pInputText class="w-full" [(ngModel)]="giftReason" maxlength="255" />
+    </label>
+    <p class="text-[13px] text-slate-500">
+      Meme plan en cours : la periode est prolongee. Autre plan : il le remplace tout de suite. Une periode offerte ne
+      se renouvelle pas toute seule. Le joueur est prevenu.
+    </p>
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" [text]="true" severity="secondary" (onClick)="giftOpen.set(false)" />
+    <p-button label="Offrir" [loading]="busy()" [disabled]="!giftPlan || !giftDays || !giftReason.trim()" (onClick)="gift()" />
+  </ng-template>
+</p-dialog>

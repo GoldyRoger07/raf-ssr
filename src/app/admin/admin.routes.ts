@@ -6,6 +6,7 @@ import { AdminApi } from './core/admin-api.service';
 import { MediaApi } from './core/media-api.service';
 import { QuestionApi } from './core/question-api.service';
 import { QuizApi } from './core/quiz-api.service';
+import { SubscriptionApi } from './core/subscription-api.service';
 import { BountyApi } from './core/bounty-api.service';
 import { CommunityApi } from './core/community-api.service';
 import { authInterceptor, frenchInterceptor } from './core/auth.interceptor';
@@ -30,6 +31,7 @@ export default [
       QuestionApi,
       MediaApi,
       BountyApi,
+      SubscriptionApi,
       CommunityApi,
       MessageService,
       ConfirmationService,
@@ -174,6 +176,13 @@ export default [
             title: 'Primes - RAF Admin',
             canActivate: [adminGuard],
             loadComponent: () => import('./pages/bounties/bounties'),
+          },
+          // Consultation : administrateurs ; modifications : SUPER_ADMIN (cote serveur).
+          {
+            path: 'abonnements',
+            title: 'Abonnements - RAF Admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/subscriptions/subscriptions'),
           },
           {
             path: 'freemium',

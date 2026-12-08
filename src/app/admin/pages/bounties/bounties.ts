@@ -62,8 +62,9 @@ export default class Bounties {
   protected form: { title: string; amountHtg: number | null; inOrder: boolean; keyCount: number | null } = this.emptyForm();
 
   protected readonly keyOpen = signal(false);
-  protected keyForm: { id: number; name: string; color: string; hint: string; quizId: number | null; found: boolean } = {
-    id: 0, name: '', color: '#D4AF37', hint: '', quizId: null, found: false,
+  protected keyForm: { id: number; name: string; color: string; hint: string; hint2: string; hint3: string;
+    quizId: number | null; found: boolean } = {
+    id: 0, name: '', color: '#D4AF37', hint: '', hint2: '', hint3: '', quizId: null, found: false,
   };
   protected readonly quizOptions = signal<{ label: string; value: number; disabled: boolean }[]>([]);
 
@@ -169,7 +170,8 @@ export default class Bounties {
 
   protected editKey(b: BountyDetail, key: BountyKey): void {
     this.keyForm = {
-      id: key.id, name: key.name, color: key.color, hint: key.hint ?? '', quizId: key.quizId, found: key.foundCount > 0,
+      id: key.id, name: key.name, color: key.color, hint: key.hint ?? '', hint2: key.hint2 ?? '', hint3: key.hint3 ?? '',
+      quizId: key.quizId, found: key.foundCount > 0,
     };
     const taken = new Set(b.keys.filter((k) => k.id !== key.id).map((k) => k.quizId));
     this.api.quizOptions().subscribe({
@@ -194,7 +196,8 @@ export default class Bounties {
   protected saveKey(b: BountyDetail): void {
     const k = this.keyForm;
     this.run(this.api.updateKey(b.id, k.id, {
-      name: k.name.trim(), color: k.color, hint: k.hint.trim() || null, quizId: k.quizId,
+      name: k.name.trim(), color: k.color, hint: k.hint.trim() || null, hint2: k.hint2.trim() || null,
+      hint3: k.hint3.trim() || null, quizId: k.quizId,
     }), 'Cle enregistree', () => this.keyOpen.set(false));
   }
 

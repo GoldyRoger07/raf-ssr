@@ -10,6 +10,8 @@ export const routes: Routes = [
       { path: 'comment-ca-marche', title: 'Comment ça marche — RAF', loadComponent: () => import('./client/pages/how-it-works') },
       { path: 'regles', title: 'Règles du jeu — RAF', loadComponent: () => import('./client/pages/rules') },
       { path: 'installer', title: 'Installer l’app — RAF', loadComponent: () => import('./client/pages/install') },
+      // Visible seulement quand le « Mode abonnement » est allume (lu dans le navigateur).
+      { path: 'abonnements', title: 'Abonnements — RAF', loadComponent: () => import('./client/pages/plans') },
       { path: 'faq', title: 'Questions fréquentes — RAF', loadComponent: () => import('./client/pages/faq') },
       // Guide d'aide pas a pas (FR / Kreyol), ouvert depuis l'app joueur : ne pas renommer sans elle.
       { path: 'aide', title: 'Aide — RAF', loadComponent: () => import('./client/help/help-home') },

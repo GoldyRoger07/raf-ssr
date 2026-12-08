@@ -34,6 +34,7 @@ export const TRANSACTION_TYPE: Record<string, string> = {
   WINNINGS_CONVERSION: 'Recharge avec les gains',
   WITHDRAWAL: 'Retrait',
   REFUND: 'Remboursement',
+  SUBSCRIPTION: 'Abonnement',
   ADJUSTMENT: 'Ajustement',
 };
 

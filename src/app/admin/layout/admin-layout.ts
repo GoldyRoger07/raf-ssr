@@ -45,6 +45,7 @@ export default class AdminLayout {
     { label: 'Joueurs', icon: 'pi pi-users', link: '/admin/joueurs', adminOnly: true },
     { label: 'Leaders', icon: 'pi pi-sitemap', link: '/admin/leaders', superAdminOnly: true },
     { label: 'Quiz', icon: 'pi pi-trophy', link: '/admin/quiz', adminOnly: true, section: 'Jeu' },
+    { label: 'Abonnements', icon: 'pi pi-star', link: '/admin/abonnements', adminOnly: true },
     { label: 'Primes', icon: 'pi pi-key', link: '/admin/primes', adminOnly: true },
     { label: 'Freemium', icon: 'pi pi-gift', link: '/admin/freemium', adminOnly: true },
     { label: 'Parties signalees', icon: 'pi pi-flag', link: '/admin/parties', adminOnly: true },

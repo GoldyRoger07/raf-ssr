@@ -104,6 +104,7 @@
       <p-tab value="withdrawals">Retraits ({{ withdrawalsTotal() }})</p-tab>
       <p-tab value="retention">Retenue ({{ retention()?.entries?.length ?? 0 }})</p-tab>
       <p-tab value="linked">Comptes lies ({{ linkedAccounts().length }})</p-tab>
+      <p-tab value="subscription">Abonnement</p-tab>
     </p-tablist>
     <p-tabpanels>
       <p-tabpanel value="transactions">
@@ -344,6 +345,9 @@
             <tr><td colspan="4" class="py-8 text-center text-slate-500">Aucun autre compte vu sur ses appareils.</td></tr>
           </ng-template>
         </p-table>
+      </p-tabpanel>
+      <p-tabpanel value="subscription">
+        <admin-player-subscription [userId]="id()" />
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

@@ -17,6 +17,7 @@ import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
 import { Subject, debounceTime } from 'rxjs';
 
+import { PlayerSubscription } from '../../components/player-subscription/player-subscription';
 import { AdminApi } from '../../core/admin-api.service';
 import { errorMessage } from '../../core/api';
 import { CreditsPipe, HaitiDatePipe, HtgPipe } from '../../core/format';
@@ -80,6 +81,7 @@ const PAGE_SIZE = 15;
     CreditsPipe,
     HtgPipe,
     HaitiDatePipe,
+    PlayerSubscription,
   ],
   templateUrl: './player-detail.html',
 })

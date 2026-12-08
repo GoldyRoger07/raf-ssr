@@ -1,0 +1,403 @@
+<div class="mx-auto max-w-5xl pb-16">
+  <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div class="min-w-64 flex-1">
+      <h1 class="text-3xl font-bold tracking-tight">Abonnements</h1>
+      <p class="mt-1 text-[15px] text-slate-500">
+        Gratuit pour tester ses connaissances, abonnements pour chasser les cles et gagner la prime.
+      </p>
+    </div>
+    @if (config(); as c) {
+      <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium"
+            [class]="c.enabled
+              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'">
+        <span class="h-2 w-2 rounded-full" [class]="c.enabled ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+        {{ c.enabled ? 'Mode abonnement allume' : 'Mode abonnement coupe' }}
+      </span>
+    }
+  </header>
+
+  @if (error(); as message) {
+    <p-message severity="error" [text]="message" styleClass="mb-6" />
+  }
+  @if (!superAdmin()) {
+    <p-message severity="info" text="Consultation seulement : les modifications sont reservees au super-administrateur."
+               styleClass="mb-6" />
+  }
+
+  <!-- Reglages -->
+  @if (config(); as c) {
+    <section class="mb-10">
+      <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Reglages</h2>
+      <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <div class="flex items-center gap-4 px-4 py-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+              <i class="pi pi-star text-sm"></i>
+            </span>
+            <label for="sub-on" class="flex-1">
+              <span class="block text-[15px] font-medium">Mode abonnement</span>
+              <span class="block text-[13px] text-slate-500">
+                Solo gratuit (ni prix d'entree ni prime de sans-faute), parties par jour selon le plan, chasse aux cles
+                reservee aux abonnes.
+              </span>
+            </label>
+            <p-toggleswitch inputId="sub-on" [(ngModel)]="enabled" [disabled]="busy() || !superAdmin()" />
+          </div>
+
+          <div class="flex items-center gap-4 px-4 py-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white">
+              <i class="pi pi-sitemap text-sm"></i>
+            </span>
+            <label for="sub-leader" class="flex-1">
+              <span class="block text-[15px] font-medium">Commission des leaders</span>
+              <span class="block text-[13px] text-slate-500">
+                % des credits payes par leurs filleuls, en HTG sur les gains du leader. Jamais sur un abonnement offert.
+              </span>
+            </label>
+            <p-inputnumber inputId="sub-leader" [(ngModel)]="leaderPercent" [min]="0" [max]="100" [maxFractionDigits]="2"
+                           suffix=" %" [disabled]="busy() || !superAdmin()" inputStyleClass="w-24 text-center" />
+          </div>
+
+          <div class="flex items-center gap-4 px-4 py-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-500 text-white">
+              <i class="pi pi-bell text-sm"></i>
+            </span>
+            <label for="sub-reminder" class="flex-1">
+              <span class="block text-[15px] font-medium">Rappel avant l'echeance</span>
+              <span class="block text-[13px] text-slate-500">Jours avant la fin de la periode, dans l'app et par email.</span>
+            </label>
+            <p-inputnumber inputId="sub-reminder" [(ngModel)]="reminderDays" [min]="1" [max]="15" [showButtons]="true"
+                           buttonLayout="horizontal" [disabled]="busy() || !superAdmin()"
+                           inputStyleClass="w-12 text-center" incrementButtonIcon="pi pi-plus"
+                           decrementButtonIcon="pi pi-minus" />
+          </div>
+        </div>
+
+        @if (configChanged(c)) {
+          <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3
+                      dark:border-slate-800 dark:bg-slate-800/50">
+            <span class="mr-auto text-[13px] text-slate-500">Modifications non enregistrees</span>
+            <p-button label="Annuler" [text]="true" severity="secondary" size="small" [disabled]="busy()"
+                      (onClick)="resetConfig(c)" />
+            <p-button label="Enregistrer" size="small" [rounded]="true" [loading]="busy()"
+                      [disabled]="leaderPercent == null || !reminderDays" (onClick)="saveConfig()" />
+          </div>
+        }
+      </div>
+      <p class="mt-2 px-4 text-[13px] leading-relaxed text-slate-500">
+        Allume, le cashback 9/10, la premiere partie offerte, le disjoncteur et les rappels freemium sont mis en veille,
+        et l'onglet Entrainement est cache. Coupe, tout fonctionne comme avant. Les reglages de ces fonctions sont
+        gardes.
+      </p>
+    </section>
+  }
+
+  <!-- Plans -->
+  <section class="mb-10">
+    <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Plans</h2>
+    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+      @for (p of plans(); track p.code) {
+        @if (drafts[p.code]; as d) {
+          <div class="grid gap-x-4 gap-y-3 border-b border-slate-100 px-4 py-4 last:border-b-0 dark:border-slate-800
+                      md:grid-cols-[minmax(0,1fr)_9rem_10rem_6rem_6.5rem] md:items-end">
+            <label class="block min-w-0">
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                Nom · {{ p.code }}
+              </span>
+              <input pInputText class="w-full" [(ngModel)]="d.name" maxlength="40" [disabled]="busy() || !superAdmin()" />
+              <span class="mt-1 block text-[12px] text-slate-500">
+                @if (p.bounty) { Chasse aux cles · } @else { Pas de chasse aux cles · }
+                Indices : {{ p.hintLevel === 1 ? 'public' : p.hintLevel === 2 ? 'public + 2e' : 'les 3' }}
+              </span>
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Prix / mois</span>
+              @if (p.code === 'FREE') {
+                <span class="block py-2 text-[15px] font-medium">Gratuit</span>
+              } @else {
+                <p-inputnumber [(ngModel)]="d.priceHtg" [min]="1" suffix=" HTG" [disabled]="busy() || !superAdmin()"
+                               inputStyleClass="w-full" />
+                <span class="mt-1 block text-[12px] text-slate-500">= {{ creditsFor(d.priceHtg) | credits }}</span>
+              }
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                Parties / sujet / jour
+              </span>
+              <div class="flex items-center gap-2">
+                @if (!d.unlimited) {
+                  <p-inputnumber [(ngModel)]="d.dailyPlays" [min]="1" [max]="100" [disabled]="busy() || !superAdmin()"
+                                 inputStyleClass="w-16 text-center" />
+                }
+                @if (p.code !== 'FREE') {
+                  <label class="flex items-center gap-1 text-[13px]">
+                    <p-checkbox [(ngModel)]="d.unlimited" [binary]="true" [disabled]="busy() || !superAdmin()" />
+                    Illimite
+                  </label>
+                }
+              </div>
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Propose</span>
+              <p-toggleswitch [(ngModel)]="d.active" [disabled]="busy() || !superAdmin() || p.code === 'FREE'" />
+            </label>
+            <div class="flex justify-end">
+              @if (planChanged(p)) {
+                <p-button label="Enregistrer" size="small" [rounded]="true" [loading]="busy()" (onClick)="savePlan(p)" />
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+    <p class="mt-2 px-4 text-[13px] leading-relaxed text-slate-500">
+      Paye en credits au taux du moment, pour 30 jours. Montee de plan immediate au prorata, descente a l'echeance,
+      jamais de remboursement. Un plan non propose reste valable pour ses abonnes actuels. Le plafond d'un profil
+      fraudeur s'applique toujours.
+    </p>
+  </section>
+
+  <!-- Statistiques -->
+  <section class="mb-10">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-4">
+      <h2 class="text-xs font-medium uppercase tracking-wide text-slate-500">Statistiques</h2>
+      <p-selectbutton [options]="periods" [(ngModel)]="days" optionLabel="label" optionValue="value" size="small"
+                      [allowEmpty]="false" (onChange)="loadStats()" />
+    </div>
+    @if (stats(); as s) {
+      <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-[13px] text-slate-500">Abonnes actifs</span>
+          <span class="block text-2xl font-bold">{{ s.activeTotal }}</span>
+          <span class="block text-[12px] text-slate-500">
+            @for (a of s.active; track a.code) { {{ a.name }} {{ a.active }}@if (!$last) { · } }
+          </span>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-[13px] text-slate-500">Revenu ({{ s.days }} j)</span>
+          <span class="block text-2xl font-bold">{{ s.revenueHtg | htg }}</span>
+          <span class="block text-[12px] text-slate-500">{{ s.revenueCredits | credits }} · {{ s.payments }} paiement(s)</span>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-[13px] text-slate-500">Revenu mensuel recurrent</span>
+          <span class="block text-2xl font-bold">{{ s.monthlyRecurringCredits * s.htgRate | htg }}</span>
+          <span class="block text-[12px] text-slate-500">Abonnes qui se renouvellent</span>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-[13px] text-slate-500">Taux de renouvellement</span>
+          <span class="block text-2xl font-bold">{{ s.renewalPercent }} %</span>
+          <span class="block text-[12px] text-slate-500">
+            {{ s.renewals }} renouvele(s) · {{ s.ended }} arret(s) dont {{ s.renewFailed }} faute de credits
+          </span>
+        </div>
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div class="rounded-2xl bg-white p-4 text-[13px] shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-slate-500">Nouveaux abonnes</span><b class="text-lg">{{ s.newSubscriptions }}</b>
+        </div>
+        <div class="rounded-2xl bg-white p-4 text-[13px] shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-slate-500">Montees de plan</span><b class="text-lg">{{ s.upgrades }}</b>
+        </div>
+        <div class="rounded-2xl bg-white p-4 text-[13px] shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-slate-500">Offerts (staff · codes)</span><b class="text-lg">{{ s.gifts }} · {{ s.promoDays }}</b>
+        </div>
+        <div class="rounded-2xl bg-white p-4 text-[13px] shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="block text-slate-500">Commissions leaders</span><b class="text-lg">{{ s.commissionsHtg | htg }}</b>
+        </div>
+      </div>
+      @if (s.daily.length) {
+        <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <span class="mb-2 block text-[13px] text-slate-500">Credits encaisses par jour</span>
+          @for (d of s.daily; track d.day) {
+            <div class="flex items-center gap-3 py-0.5 text-[12px]">
+              <span class="w-20 shrink-0 text-slate-500">{{ d.day }}</span>
+              <div class="h-2 flex-1 rounded-full bg-slate-100 dark:bg-slate-800">
+                <div class="h-2 rounded-full bg-amber-500" [style.width.%]="dailyWidth(s, d.credits)"></div>
+              </div>
+              <span class="w-24 shrink-0 text-right">{{ d.credits | credits }}</span>
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <!-- Abonnes -->
+  <section class="mb-10">
+    <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">
+      Abonnes en cours
+      @if (subscribers(); as p) { <span class="ml-1 normal-case tracking-normal">· {{ p.total }}</span> }
+    </h2>
+    <div class="mb-3 flex flex-wrap gap-2 px-1">
+      <p-select [options]="planFilterOptions()" [(ngModel)]="planFilter" optionLabel="label" optionValue="value"
+                (onChange)="search()" size="small" />
+      <p-select [options]="expiringOptions" [(ngModel)]="expiringDays" optionLabel="label" optionValue="value"
+                (onChange)="search()" size="small" />
+      <p-select [options]="renewOptions" [(ngModel)]="autoRenewFilter" optionLabel="label" optionValue="value"
+                (onChange)="search()" size="small" />
+      <input pInputText pSize="small" placeholder="Nom ou email" [(ngModel)]="query" (keyup.enter)="search()" />
+      <p-button icon="pi pi-search" size="small" [text]="true" (onClick)="search()" ariaLabel="Rechercher" />
+    </div>
+    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+      @if (subscribers(); as p) {
+        @for (s of p.items; track s.userId) {
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 px-4 py-3 last:border-b-0
+                      dark:border-slate-800">
+            <a [routerLink]="['/admin/joueurs', s.userId]" class="min-w-48 flex-1 hover:underline">
+              <span class="block text-[15px] font-medium">{{ s.name || ('#' + s.userId) }}</span>
+              <span class="block text-[12px] text-slate-500">{{ s.email }}</span>
+            </a>
+            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-700
+                         dark:bg-amber-950 dark:text-amber-300">{{ s.planName }}</span>
+            <span class="text-[12px] text-slate-500">{{ sourceLabels[s.source] || s.source }}</span>
+            <span class="text-[13px]" [class.text-orange-600]="expiresSoon(s)">
+              jusqu'au {{ s.periodEnd | haitiDate }}
+            </span>
+            <span class="text-[12px]" [class]="s.autoRenew ? 'text-emerald-600' : 'text-slate-400'">
+              {{ s.autoRenew ? 'Renouvellement auto' : 'Sans renouvellement' }}
+              @if (s.nextPlanCode) { · puis {{ planName(s.nextPlanCode) }} }
+            </span>
+          </div>
+        } @empty {
+          <p class="px-4 py-6 text-center text-[14px] text-slate-500">Aucun abonne pour ces filtres.</p>
+        }
+        @if (pages(p) > 1) {
+          <div class="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-2 dark:border-slate-800">
+            <p-button icon="pi pi-chevron-left" [text]="true" size="small" [disabled]="page === 0" (onClick)="goTo(page - 1)" />
+            <span class="text-[13px]">{{ page + 1 }} / {{ pages(p) }}</span>
+            <p-button icon="pi pi-chevron-right" [text]="true" size="small" [disabled]="page + 1 >= pages(p)"
+                      (onClick)="goTo(page + 1)" />
+          </div>
+        }
+      }
+    </div>
+    <p class="mt-2 px-4 text-[13px] text-slate-500">
+      Pour offrir un abonnement, ouvrez la fiche du joueur (section Abonnement).
+    </p>
+  </section>
+
+  <!-- Codes promo -->
+  <section class="mb-10">
+    <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Codes promo</h2>
+    @if (superAdmin()) {
+      <div class="mb-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+        <div class="grid gap-3 md:grid-cols-3">
+          <label class="block">
+            <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Code</span>
+            <input pInputText class="w-full uppercase" [(ngModel)]="promoCode" maxlength="30" placeholder="BIENVENUE" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Type</span>
+            <p-selectbutton [options]="kinds" [(ngModel)]="promoKind" optionLabel="label" optionValue="value"
+                            [allowEmpty]="false" size="small" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              Plan {{ promoKind === 'DISCOUNT' ? '(vide = tous)' : 'offert' }}
+            </span>
+            <p-select [options]="promoKind === 'DISCOUNT' ? planFilterOptions() : paidPlans()" [(ngModel)]="promoPlan"
+                      optionLabel="label" optionValue="value" placeholder="Choisir" styleClass="w-full" />
+          </label>
+          @if (promoKind === 'DISCOUNT') {
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Reduction</span>
+              <p-inputnumber [(ngModel)]="promoPercent" [min]="1" [max]="100" suffix=" %" inputStyleClass="w-full" />
+            </label>
+          } @else {
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Jours offerts</span>
+              <p-inputnumber [(ngModel)]="promoDays" [min]="1" [max]="365" inputStyleClass="w-full" />
+            </label>
+          }
+          <label class="block">
+            <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              Utilisations max (vide = sans limite)
+            </span>
+            <p-inputnumber [(ngModel)]="promoMaxUses" [min]="1" inputStyleClass="w-full" />
+          </label>
+          <label class="block">
+            <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              Expire le (heure d'Haiti)
+            </span>
+            <input pInputText type="datetime-local" class="w-full" [(ngModel)]="promoExpires" />
+          </label>
+          <label class="block md:col-span-2">
+            <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Note interne</span>
+            <input pInputText class="w-full" [(ngModel)]="promoNote" maxlength="255" />
+          </label>
+          <div class="flex items-end justify-end">
+            <p-button label="Creer le code" icon="pi pi-plus" [rounded]="true" size="small" [loading]="busy()"
+                      [disabled]="!promoValid()" (onClick)="createPromo()" />
+          </div>
+        </div>
+        <p class="mt-2 text-[12px] text-slate-500">
+          Une seule utilisation par joueur. La reduction vaut pour le premier mois, sans abonnement en cours ; les jours
+          offerts s'utilisent sans abonnement ou avec le meme plan, et ne se renouvellent pas tout seuls.
+        </p>
+      </div>
+    }
+    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+      @for (p of promos(); track p.id) {
+        <div class="border-b border-slate-100 px-4 py-3 last:border-b-0 dark:border-slate-800">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="font-mono text-[15px] font-semibold">{{ p.code }}</span>
+            <span class="flex-1 text-[13px] text-slate-600 dark:text-slate-300">{{ promoSummary(p) }}</span>
+            <span class="text-[12px] text-slate-500">
+              {{ p.uses }}{{ p.maxUses ? ' / ' + p.maxUses : '' }} utilisation(s)
+              @if (p.expiresAt) { · expire le {{ p.expiresAt | haitiDate }} }
+            </span>
+            @if (!p.active) {
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 dark:bg-slate-800">Desactive</span>
+            } @else if (promoExpired(p)) {
+              <span class="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] text-orange-600 dark:bg-orange-950">Epuise ou expire</span>
+            }
+            <p-button [label]="redemptions()[p.id] ? 'Masquer' : 'Joueurs'" [text]="true" size="small"
+                      (onClick)="showRedemptions(p)" />
+            @if (superAdmin()) {
+              <p-button [label]="p.active ? 'Desactiver' : 'Reactiver'" [text]="true" size="small"
+                        [severity]="p.active ? 'danger' : 'secondary'" [disabled]="busy()" (onClick)="togglePromo(p)" />
+            }
+          </div>
+          @if (p.note) { <p class="mt-1 text-[12px] text-slate-500">{{ p.note }}</p> }
+          @if (redemptions()[p.id]; as list) {
+            <ul class="mt-2 space-y-1 text-[13px]">
+              @for (r of list; track r.userId) {
+                <li>
+                  <a [routerLink]="['/admin/joueurs', r.userId]" class="hover:underline">{{ r.name || r.email }}</a>
+                  <span class="text-slate-500"> · {{ r.at | haitiDate }}</span>
+                </li>
+              } @empty {
+                <li class="text-slate-500">Personne n'a encore utilise ce code.</li>
+              }
+            </ul>
+          }
+        </div>
+      } @empty {
+        <p class="px-4 py-6 text-center text-[14px] text-slate-500">Aucun code promo.</p>
+      }
+    </div>
+  </section>
+
+  <!-- Commissions des leaders -->
+  <section class="mb-10">
+    <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">
+      Commissions des leaders sur les abonnements ({{ days }} j)
+      <span class="ml-1 normal-case tracking-normal">· {{ commissionsTotal() | htg }}</span>
+    </h2>
+    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+      @for (c of commissions(); track c.id) {
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 px-4 py-2.5 text-[13px]
+                    last:border-b-0 dark:border-slate-800">
+          <a [routerLink]="['/admin/leaders', c.leaderId]" class="min-w-40 flex-1 font-medium hover:underline">{{ c.leaderName }}</a>
+          <a [routerLink]="['/admin/joueurs', c.playerId]" class="text-slate-500 hover:underline">filleul : {{ c.playerName }}</a>
+          <span>{{ c.baseCredits | credits }} x {{ c.percent }} %</span>
+          <span class="font-medium">{{ c.amountHtg | htg }}</span>
+          <span class="text-slate-500">{{ c.createdAt | haitiDate }}</span>
+        </div>
+      } @empty {
+        <p class="px-4 py-6 text-center text-[14px] text-slate-500">Aucune commission sur cette periode.</p>
+      }
+    </div>
+  </section>
+</div>
