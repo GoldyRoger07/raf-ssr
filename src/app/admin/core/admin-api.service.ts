@@ -66,6 +66,7 @@ import {
   FreemiumQuizChoice,
   FreemiumStats,
   FreemiumSubject,
+  ScoreComments,
 } from './models';
 
 /** Appels du back-office au backend (endpoints /api/admin). */
@@ -114,6 +115,15 @@ export class AdminApi {
 
   updateQuizNotifications(solo: QuizNotifyKind, group: QuizNotifyKind): Observable<QuizNotifyConfig> {
     return this.http.put<QuizNotifyConfig>(`${this.base}/quiz-notifications`, { solo, group });
+  }
+
+  /** Commentaires de fin de partie selon la note ; l'app en tire un au hasard. */
+  scoreComments(): Observable<ScoreComments> {
+    return this.http.get<ScoreComments>(`${this.base}/score-comments`);
+  }
+
+  updateScoreComments(bank: ScoreComments): Observable<ScoreComments> {
+    return this.http.put<ScoreComments>(`${this.base}/score-comments`, bank);
   }
 
   playerApp(): Observable<PlayerAppConfig> {

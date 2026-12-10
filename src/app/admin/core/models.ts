@@ -1377,3 +1377,10 @@ export interface QuizNotifyConfig {
   titleMax: number;
   bodyMax: number;
 }
+
+/** Commentaires de fin de partie : sous 50 %, de 50 % a 60 % inclus, au-dessus de 60 %. */
+export interface ScoreComments {
+  low: string[];
+  mid: string[];
+  high: string[];
+}

@@ -203,6 +203,12 @@ export default [
             loadComponent: () => import('./pages/quiz-notifications/quiz-notifications'),
           },
           {
+            path: 'commentaires-score',
+            title: 'Commentaires de fin de partie - RAF Admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/score-comments/score-comments'),
+          },
+          {
             path: 'actualites',
             title: 'Actualites - RAF Admin',
             canActivate: [adminGuard],

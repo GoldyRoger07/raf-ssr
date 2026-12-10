@@ -65,6 +65,7 @@ export default class AdminLayout {
     { label: 'Actualites', icon: 'pi pi-book', link: '/admin/actualites', adminOnly: true },
     { label: 'Communaute', icon: 'pi pi-comments', link: '/admin/communaute' },
     { label: 'App joueur', icon: 'pi pi-mobile', link: '/admin/app-joueur', adminOnly: true },
+    { label: 'Commentaires de score', icon: 'pi pi-star', link: '/admin/commentaires-score', adminOnly: true },
     { label: 'Reseaux sociaux', icon: 'pi pi-instagram', link: '/admin/reseaux-sociaux', adminOnly: true },
   ];
 

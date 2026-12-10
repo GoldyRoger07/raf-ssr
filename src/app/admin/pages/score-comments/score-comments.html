@@ -1,0 +1,46 @@
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold">Commentaires de fin de partie</h1>
+  <p class="text-sm text-slate-500">
+    A la fin d'un quiz ou d'un entrainement, l'app affiche un commentaire tire au hasard dans la plage de la note obtenue.
+    Trace au journal d'audit.
+  </p>
+</div>
+
+@if (error(); as message) {
+  <p-message severity="error" [text]="message" />
+} @else if (loading()) {
+  <p class="text-sm text-slate-500">Chargement…</p>
+} @else {
+  @for (b of bands; track b.key) {
+    <section class="mb-6 max-w-3xl rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+        <i [class]="'pi pi-star-fill text-2xl ' + b.color"></i>
+        <div class="flex-1">
+          <h2 class="font-semibold">{{ b.label }}</h2>
+          <p class="text-sm text-slate-500">{{ b.hint }}</p>
+        </div>
+        <span class="text-sm text-slate-500">{{ filled(b.key) }} commentaire(s)</span>
+      </div>
+
+      <div class="flex flex-col gap-2 px-5 py-4">
+        @for (c of form[b.key]; track $index; let i = $index) {
+          <div class="flex items-center gap-2">
+            <input pInputText class="flex-1" [(ngModel)]="c.text" [maxlength]="textMax" [disabled]="saving()"
+                   [attr.aria-label]="b.label + ', commentaire ' + (i + 1)" placeholder="Ex. : Bravo, belle performance !" />
+            <span class="w-12 text-right text-xs text-slate-400">{{ c.text.length }}/{{ textMax }}</span>
+            <p-button icon="pi pi-trash" severity="secondary" [text]="true" [disabled]="saving()"
+                      [ariaLabel]="'Supprimer le commentaire ' + (i + 1)" (onClick)="remove(b.key, i)" />
+          </div>
+        }
+        <div>
+          <p-button label="Ajouter un commentaire" icon="pi pi-plus" severity="secondary" [text]="true"
+                    [disabled]="saving() || form[b.key].length >= perBandMax" (onClick)="add(b.key)" />
+        </div>
+      </div>
+    </section>
+  }
+
+  <div class="max-w-3xl">
+    <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+  </div>
+}
