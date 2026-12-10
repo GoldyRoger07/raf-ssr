@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
 import { IconFieldModule } from 'primeng/iconfield';
@@ -27,6 +28,7 @@ import { CreditsPipe, HaitiDatePipe, HtgPipe } from '../../core/format';
 import { PLAY_MODE, quizStatus } from '../../core/labels';
 import { DEFAULT_DIFFICULTY_MIX, describeSplit, formatMix, mixValid, splitMix } from '../../core/difficulty-mix';
 import { Difficulty, DifficultyMix, Economics, Leaderboard, Quiz, RewardTier, SoloEconomics } from '../../core/models';
+import { AdminApi } from '../../core/admin-api.service';
 import { QuestionApi } from '../../core/question-api.service';
 import { QuizApi } from '../../core/quiz-api.service';
 import { DURATION_UNITS, DurationUnit, MAX_DURATION_MINUTES, formatDuration, fromMinutes, toMinutes } from '../../core/duration';
@@ -52,6 +54,7 @@ interface TierRow {
     FormsModule,
     RouterLink,
     ButtonModule,
+    CheckboxModule,
     ConfirmDialogModule,
     DialogModule,
     IconFieldModule,
@@ -77,6 +80,7 @@ interface TierRow {
 export default class QuizDetail implements OnInit {
   private readonly api = inject(QuizApi);
   private readonly questionApi = inject(QuestionApi);
+  private readonly adminApi = inject(AdminApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
@@ -255,11 +259,35 @@ export default class QuizDetail implements OnInit {
 
   // --- Cycle de vie ---------------------------------------------------------------
 
+  /** Case « Prevenir les joueurs » : cochee selon le reglage d'envoi automatique. */
+  protected notifyPlayers = true;
+  protected readonly notifyChannels = signal<string | null>(null);
+
+  protected openPublish(): void {
+    const q = this.quiz();
+    if (!q) {
+      return;
+    }
+    this.notifyPlayers = true;
+    this.notifyChannels.set(null);
+    this.adminApi.quizNotifications().subscribe({
+      next: (config) => {
+        const kind = q.gameMode === 'SOLO' ? config.solo : config.group;
+        this.notifyPlayers = kind.enabled;
+        const channels = [kind.push ? 'push' : null, kind.inbox ? "notification dans l'app" : null].filter(Boolean);
+        this.notifyChannels.set(channels.join(' + '));
+      },
+      // Reglages illisibles : la case reste cochee, comme le comportement par defaut.
+      error: () => this.notifyChannels.set(null),
+    });
+    this.publishOpen.set(true);
+  }
+
   protected publish(): void {
     const q = this.quiz();
     if (q) {
       this.run(
-        this.api.publish(q.id, q.topicMode === 'VOTE' ? this.voteDurationMinutes : null),
+        this.api.publish(q.id, q.topicMode === 'VOTE' ? this.voteDurationMinutes : null, this.notifyPlayers),
         q.gameMode === 'SOLO' ? 'Quiz solo ouvert aux joueurs' : 'Quiz publie : les tickets sont en vente',
         () => this.publishOpen.set(false),
       );

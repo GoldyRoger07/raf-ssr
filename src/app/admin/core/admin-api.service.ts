@@ -20,6 +20,8 @@ import {
   RoleName,
   SocialLinks,
   PlayerAppConfig,
+  QuizNotifyConfig,
+  QuizNotifyKind,
   WithdrawalCodesConfig,
   UserResponse,
   UserStatus,
@@ -103,6 +105,15 @@ export class AdminApi {
   /** Reserve au SUPER_ADMIN ; previent les administrateurs par email. */
   updateWithdrawalCodes(byEmail: boolean): Observable<WithdrawalCodesConfig> {
     return this.http.put<WithdrawalCodesConfig>(`${this.base}/withdrawal-codes`, { byEmail });
+  }
+
+  /** Annonce d'un nouveau quiz aux joueurs : envoi automatique, canaux, textes. */
+  quizNotifications(): Observable<QuizNotifyConfig> {
+    return this.http.get<QuizNotifyConfig>(`${this.base}/quiz-notifications`);
+  }
+
+  updateQuizNotifications(solo: QuizNotifyKind, group: QuizNotifyKind): Observable<QuizNotifyConfig> {
+    return this.http.put<QuizNotifyConfig>(`${this.base}/quiz-notifications`, { solo, group });
   }
 
   playerApp(): Observable<PlayerAppConfig> {

@@ -55,10 +55,10 @@
         @case ('DRAFT') {
           @if (q.gameMode === 'SOLO') {
             <p-button label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/admin/quiz/solo', q.id, 'modifier']" />
-            <p-button label="Ouvrir aux joueurs" icon="pi pi-send" (onClick)="publishOpen.set(true)" />
+            <p-button label="Ouvrir aux joueurs" icon="pi pi-send" (onClick)="openPublish()" />
           } @else {
             <p-button label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/admin/quiz', q.id, 'modifier']" />
-            <p-button label="Publier" icon="pi pi-send" [disabled]="!q.rewards.length" (onClick)="publishOpen.set(true)" />
+            <p-button label="Publier" icon="pi pi-send" [disabled]="!q.rewards.length" (onClick)="openPublish()" />
           }
         }
         @case ('RUNNING') {
@@ -614,6 +614,20 @@
         <small class="text-slate-500">1440 min = 24 h. Vous arretez ensuite le sujet vous-meme.</small>
       </div>
     }
+    <div class="mt-4 flex items-start gap-2">
+      <p-checkbox inputId="notifyPlayers" [binary]="true" [(ngModel)]="notifyPlayers" />
+      <label for="notifyPlayers" class="text-sm">
+        <span class="font-medium">Prevenir les joueurs</span>
+        <span class="block text-slate-500">
+          @if (q.test || q.hidden) {
+            Quiz de test ou masque : seuls les comptes de test seront prevenus.
+          } @else {
+            Annonce a tous les joueurs{{ notifyChannels() ? ' (' + notifyChannels() + ')' : '' }}.
+          }
+          <a routerLink="/admin/annonces-quiz" class="text-violet-600 hover:underline">Regler l'annonce</a>
+        </span>
+      </label>
+    </div>
     <ng-template #footer>
       <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="publishOpen.set(false)" />
       <p-button [label]="q.gameMode === 'SOLO' ? 'Ouvrir' : 'Publier'" icon="pi pi-send" [loading]="busy()" (onClick)="publish()" />

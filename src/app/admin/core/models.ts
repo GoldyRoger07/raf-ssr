@@ -1350,3 +1350,30 @@ export interface FreemiumStats {
   reminderConversionPercent: number;
   paidGamesAfterReminder: number;
 }
+
+/** Annonce d'un nouveau quiz aux joueurs (solo ou groupe), reglee dans le back-office. */
+export interface QuizNotifyKind {
+  /** Envoi automatique : valeur par defaut de la case « Prevenir les joueurs » a la publication. */
+  enabled: boolean;
+  /** Push (le joueur peut toujours le couper dans ses preferences). */
+  push: boolean;
+  /** Notification dans l'app (boite de reception). */
+  inbox: boolean;
+  /** Vide : titre par defaut. */
+  title: string;
+  /** Vide : texte par defaut. */
+  body: string;
+}
+
+export interface QuizNotifyKindView extends QuizNotifyKind {
+  defaultTitle: string;
+  defaultBody: string;
+  variables: string[];
+}
+
+export interface QuizNotifyConfig {
+  solo: QuizNotifyKindView;
+  group: QuizNotifyKindView;
+  titleMax: number;
+  bodyMax: number;
+}

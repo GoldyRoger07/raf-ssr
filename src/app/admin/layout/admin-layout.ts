@@ -61,6 +61,7 @@ export default class AdminLayout {
     { label: 'Comptes et roles', icon: 'pi pi-shield', link: '/admin/comptes', superAdminOnly: true },
     { label: 'Parametres', icon: 'pi pi-sliders-h', link: '/admin/parametres', superAdminOnly: true },
     { label: 'Messages aux joueurs', icon: 'pi pi-megaphone', link: '/admin/messages', adminOnly: true, section: 'Communication' },
+    { label: 'Annonce des quiz', icon: 'pi pi-bell', link: '/admin/annonces-quiz', adminOnly: true },
     { label: 'Actualites', icon: 'pi pi-book', link: '/admin/actualites', adminOnly: true },
     { label: 'Communaute', icon: 'pi pi-comments', link: '/admin/communaute' },
     { label: 'App joueur', icon: 'pi pi-mobile', link: '/admin/app-joueur', adminOnly: true },

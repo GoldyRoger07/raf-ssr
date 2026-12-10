@@ -193,10 +193,14 @@ export class QuizApi {
     return this.http.get<SoloEconomics>(`${this.base}/${id}/solo-economics/preview`, { params });
   }
 
-  publish(id: number, voteDurationMinutes: number | null): Observable<Quiz> {
+  /** {@code notifyPlayers} : case « Prevenir les joueurs » ; absente, le reglage d'envoi automatique s'applique. */
+  publish(id: number, voteDurationMinutes: number | null, notifyPlayers?: boolean): Observable<Quiz> {
     let params = new HttpParams();
     if (voteDurationMinutes) {
       params = params.set('voteDurationMinutes', voteDurationMinutes);
+    }
+    if (notifyPlayers !== undefined) {
+      params = params.set('notifyPlayers', notifyPlayers);
     }
     return this.http.post<Quiz>(`${this.base}/${id}/publish`, {}, { params });
   }

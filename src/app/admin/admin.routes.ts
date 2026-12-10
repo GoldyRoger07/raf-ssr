@@ -197,6 +197,12 @@ export default [
             loadComponent: () => import('./pages/announcements/announcements'),
           },
           {
+            path: 'annonces-quiz',
+            title: 'Annonce des nouveaux quiz - RAF Admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/quiz-notifications/quiz-notifications'),
+          },
+          {
             path: 'actualites',
             title: 'Actualites - RAF Admin',
             canActivate: [adminGuard],
