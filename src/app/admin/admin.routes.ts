@@ -203,6 +203,12 @@ export default [
             loadComponent: () => import('./pages/quiz-notifications/quiz-notifications'),
           },
           {
+            path: 'invitation-premier-quiz',
+            title: 'Invitation au 1er quiz solo - RAF Admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/first-solo-invite/first-solo-invite'),
+          },
+          {
             path: 'commentaires-score',
             title: 'Commentaires de fin de partie - RAF Admin',
             canActivate: [adminGuard],

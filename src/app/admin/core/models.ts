@@ -1384,3 +1384,72 @@ export interface ScoreComments {
   mid: string[];
   high: string[];
 }
+
+/** Invitation au premier quiz solo : titres et textes (vide = texte par defaut). */
+export interface FirstSoloInviteTexts {
+  popupTitle: string;
+  popupBody: string;
+  popupButton: string;
+  pushTitle: string;
+  pushBody: string;
+  emailSubject: string;
+  emailBody: string;
+}
+
+export type FirstSoloInviteQuizMode = 'RANDOM' | 'SPECIFIC';
+
+export interface FirstSoloInviteConfig {
+  enabled: boolean;
+  quizMode: FirstSoloInviteQuizMode;
+  quizId: number | null;
+  popupEnabled: boolean;
+  popupDelaySeconds: number;
+  /** 0 = sans limite. */
+  popupMax: number;
+  emailEnabled: boolean;
+  pushEnabled: boolean;
+  firstSendHours: number;
+  resendDays: number;
+  maxSends: number;
+  texts: FirstSoloInviteTexts;
+}
+
+export interface FirstSoloInviteStats {
+  invited: number;
+  popupsShown: number;
+  emailsSent: number;
+  pushesSent: number;
+  popupClicks: number;
+  emailClicks: number;
+  pushClicks: number;
+  playedAfter: number;
+  conversionPercent: number;
+}
+
+export interface FirstSoloInviteView {
+  config: FirstSoloInviteConfig;
+  defaults: FirstSoloInviteTexts;
+  variables: string[];
+  bounds: {
+    popupDelayMin: number;
+    popupDelayMax: number;
+    popupMaxMax: number;
+    firstSendHoursMax: number;
+    resendDaysMin: number;
+    resendDaysMax: number;
+    maxSendsMin: number;
+    maxSendsMax: number;
+    titleMax: number;
+    bodyMax: number;
+    buttonMax: number;
+    emailBodyMax: number;
+  };
+  quizzes: { id: number; title: string; status: string; playable: boolean }[];
+  /** Quiz solo ouverts, pool du tirage au sort. */
+  openQuizzes: number;
+  /** Joueurs concernes qui n'ont encore rien recu. */
+  waitingPlayers: number;
+  stats: FirstSoloInviteStats;
+  /** Mode abonnement allume : ni prix ni prime en solo, {prix} et {prime} restent vides. */
+  subscriptionMode: boolean;
+}

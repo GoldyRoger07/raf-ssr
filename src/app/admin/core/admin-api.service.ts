@@ -21,6 +21,8 @@ import {
   SocialLinks,
   PlayerAppConfig,
   QuizNotifyConfig,
+  FirstSoloInviteConfig,
+  FirstSoloInviteView,
   QuizNotifyKind,
   WithdrawalCodesConfig,
   UserResponse,
@@ -115,6 +117,15 @@ export class AdminApi {
 
   updateQuizNotifications(solo: QuizNotifyKind, group: QuizNotifyKind): Observable<QuizNotifyConfig> {
     return this.http.put<QuizNotifyConfig>(`${this.base}/quiz-notifications`, { solo, group });
+  }
+
+  /** Invitation au premier quiz solo : reglages, quiz possibles, statistiques. */
+  firstSoloInvite(): Observable<FirstSoloInviteView> {
+    return this.http.get<FirstSoloInviteView>(`${this.base}/first-solo-invite`);
+  }
+
+  updateFirstSoloInvite(config: FirstSoloInviteConfig): Observable<FirstSoloInviteView> {
+    return this.http.put<FirstSoloInviteView>(`${this.base}/first-solo-invite`, config);
   }
 
   /** Commentaires de fin de partie selon la note ; l'app en tire un au hasard. */
