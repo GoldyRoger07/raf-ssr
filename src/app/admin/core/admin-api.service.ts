@@ -23,6 +23,10 @@ import {
   QuizNotifyConfig,
   FirstSoloInviteConfig,
   FirstSoloInviteView,
+  InstallInviteConfig,
+  InstallInviteView,
+  InviteKind,
+  InvitesOverview,
   QuizNotifyKind,
   WithdrawalCodesConfig,
   UserResponse,
@@ -120,6 +124,22 @@ export class AdminApi {
   }
 
   /** Invitation au premier quiz solo : reglages, quiz possibles, statistiques. */
+  invites(): Observable<InvitesOverview> {
+    return this.http.get<InvitesOverview>(`${this.base}/invites`);
+  }
+
+  updateInvites(order: InviteKind[], gapHours: number): Observable<InvitesOverview> {
+    return this.http.put<InvitesOverview>(`${this.base}/invites`, { order, gapHours });
+  }
+
+  installInvite(): Observable<InstallInviteView> {
+    return this.http.get<InstallInviteView>(`${this.base}/install-invite`);
+  }
+
+  updateInstallInvite(config: InstallInviteConfig): Observable<InstallInviteView> {
+    return this.http.put<InstallInviteView>(`${this.base}/install-invite`, config);
+  }
+
   firstSoloInvite(): Observable<FirstSoloInviteView> {
     return this.http.get<FirstSoloInviteView>(`${this.base}/first-solo-invite`);
   }

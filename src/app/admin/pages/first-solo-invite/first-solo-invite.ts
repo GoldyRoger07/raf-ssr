@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -44,7 +44,7 @@ interface TextField {
 }
 
 /**
- * Invitation au premier quiz solo : interrupteur, quiz propose (au hasard ou precis),
+ * Invitation au premier quiz solo (dans l'ecran « Invitations ») : interrupteur, quiz propose (au hasard ou precis),
  * fenetre dans l'app (delai de reapparition, affichages max), email et push (premier
  * envoi, relances, envois max), textes avec variables et apercu, statistiques.
  * Enregistre d'un bloc, trace au journal d'audit.
@@ -68,6 +68,9 @@ interface TextField {
 export default class FirstSoloInvite {
   private readonly api = inject(AdminApi);
   private readonly messages = inject(MessageService);
+
+  /** Enregistre : l'ecran « Invitations » met a jour sa vue d'ensemble. */
+  readonly saved = output<void>();
 
   protected readonly view = signal<FirstSoloInviteView | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -223,6 +226,7 @@ export default class FirstSoloInvite {
       next: (view) => {
         this.show(view);
         this.saving.set(false);
+        this.saved.emit();
         this.messages.add({
           severity: 'success',
           summary: 'Invitation enregistree',

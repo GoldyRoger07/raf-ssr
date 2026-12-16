@@ -1426,6 +1426,66 @@ export interface FirstSoloInviteStats {
   conversionPercent: number;
 }
 
+/** Invitation a installer l'app : titres et textes (vide = texte par defaut). */
+export type InstallInviteTexts = FirstSoloInviteTexts;
+
+export interface InstallInviteConfig {
+  enabled: boolean;
+  popupEnabled: boolean;
+  popupDelaySeconds: number;
+  /** 0 = sans limite. */
+  popupMax: number;
+  emailEnabled: boolean;
+  pushEnabled: boolean;
+  /** Heures apres la premiere partie terminee. */
+  firstSendHours: number;
+  resendDays: number;
+  maxSends: number;
+  texts: InstallInviteTexts;
+}
+
+export interface InstallInviteView {
+  config: InstallInviteConfig;
+  defaults: InstallInviteTexts;
+  variables: string[];
+  bounds: FirstSoloInviteView['bounds'];
+  /** Joueurs concernes qui n'ont encore rien recu. */
+  waitingPlayers: number;
+  stats: {
+    invited: number;
+    popupsShown: number;
+    emailsSent: number;
+    pushesSent: number;
+    popupClicks: number;
+    emailClicks: number;
+    pushClicks: number;
+    /** Joueurs invites qui ont ouvert l'app installee apres leur invitation. */
+    installedAfter: number;
+    conversionPercent: number;
+    /** Joueurs (hors test) dont l'app a deja ete ouverte installee. */
+    installedPlayers: number;
+  };
+}
+
+export type InviteKind = 'FIRST_SOLO' | 'INSTALL';
+
+/** Ecran « Invitations » : ordre de priorite, ecart entre deux envois, etat de chaque invitation. */
+export interface InvitesOverview {
+  order: InviteKind[];
+  gapHours: number;
+  gapHoursMax: number;
+  invites: {
+    kind: InviteKind;
+    label: string;
+    enabled: boolean;
+    invited: number;
+    /** Ont fait ce qui etait demande apres leur invitation. */
+    converted: number;
+    conversionPercent: number;
+    waitingPlayers: number;
+  }[];
+}
+
 export interface FirstSoloInviteView {
   config: FirstSoloInviteConfig;
   defaults: FirstSoloInviteTexts;

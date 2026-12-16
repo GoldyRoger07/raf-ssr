@@ -203,11 +203,13 @@ export default [
             loadComponent: () => import('./pages/quiz-notifications/quiz-notifications'),
           },
           {
-            path: 'invitation-premier-quiz',
-            title: 'Invitation au 1er quiz solo - RAF Admin',
+            path: 'invitations',
+            title: 'Invitations - RAF Admin',
             canActivate: [adminGuard],
-            loadComponent: () => import('./pages/first-solo-invite/first-solo-invite'),
+            loadComponent: () => import('./pages/invitations/invitations'),
           },
+          // Ancienne adresse de l'invitation au 1er quiz solo, avant l'ecran commun.
+          { path: 'invitation-premier-quiz', redirectTo: 'invitations' },
           {
             path: 'commentaires-score',
             title: 'Commentaires de fin de partie - RAF Admin',

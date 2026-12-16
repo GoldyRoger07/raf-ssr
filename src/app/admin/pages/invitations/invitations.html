@@ -1,0 +1,100 @@
+<div class="mx-auto max-w-5xl">
+  <header class="mb-8">
+    <h1 class="text-3xl font-bold tracking-tight">Invitations</h1>
+    <p class="mt-1 text-[15px] text-slate-500">
+      Fenetres, emails et push qui invitent les joueurs a passer une etape : jouer leur premier quiz solo, installer
+      l'app...
+    </p>
+  </header>
+
+  @if (error(); as message) {
+    <p-message severity="error" [text]="message" styleClass="mb-6" />
+  }
+
+  @if (overview(); as o) {
+    <!-- Liste, dans l'ordre de priorite -->
+    <section class="mb-10">
+      <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Ordre de priorite</h2>
+      <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (invite of o.invites; track invite.kind; let first = $first; let last = $last; let i = $index) {
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5"
+                 [class]="selected() === invite.kind ? 'bg-slate-50 dark:bg-slate-800/50' : ''">
+              <span class="w-5 shrink-0 text-center text-[13px] font-semibold tabular-nums text-slate-400">{{ i + 1 }}</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
+                    [class]="look[invite.kind].color">
+                <i class="text-sm" [class]="look[invite.kind].icon"></i>
+              </span>
+              <button type="button" class="min-w-48 flex-1 text-left" (click)="select(invite.kind)">
+                <span class="flex items-center gap-2 text-[15px] font-medium">
+                  {{ invite.label }}
+                  <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium"
+                        [class]="invite.enabled
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'">
+                    <span class="h-1.5 w-1.5 rounded-full" [class]="invite.enabled ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                    {{ invite.enabled ? 'Active' : 'Coupee' }}
+                  </span>
+                </span>
+                <span class="block text-[13px] text-slate-500">
+                  {{ invite.invited }} invite(s) · {{ invite.converted }} {{ look[invite.kind].goal }}
+                  ({{ invite.conversionPercent }} %) · {{ invite.waitingPlayers }} en attente
+                </span>
+              </button>
+              <div class="flex items-center gap-1">
+                <p-button icon="pi pi-arrow-up" [text]="true" [rounded]="true" severity="secondary" size="small"
+                          [disabled]="first || saving()" (onClick)="move(invite.kind, -1)"
+                          [ariaLabel]="'Monter ' + invite.label" />
+                <p-button icon="pi pi-arrow-down" [text]="true" [rounded]="true" severity="secondary" size="small"
+                          [disabled]="last || saving()" (onClick)="move(invite.kind, 1)"
+                          [ariaLabel]="'Descendre ' + invite.label" />
+                <p-button [label]="selected() === invite.kind ? 'Affichee' : 'Regler'" size="small"
+                          [outlined]="selected() !== invite.kind" (onClick)="select(invite.kind)" />
+              </div>
+            </div>
+          }
+
+          <!-- Ecart entre deux envois -->
+          <div class="flex flex-wrap items-center gap-4 px-4 py-3.5">
+            <span class="w-5 shrink-0"></span>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white">
+              <i class="pi pi-clock text-sm"></i>
+            </span>
+            <label for="invites-gap" class="min-w-48 flex-1">
+              <span class="block text-[15px] font-medium">Ecart entre deux invitations</span>
+              <span class="block text-[13px] text-slate-500">
+                Heures minimum entre deux emails ou push d'invitations differentes (0 : pas d'ecart).
+              </span>
+            </label>
+            <div class="flex items-center gap-2">
+              <p-inputnumber inputId="invites-gap" [(ngModel)]="gapHours" [min]="0" [max]="o.gapHoursMax"
+                             [showButtons]="true" buttonLayout="horizontal" [disabled]="saving()" suffix=" h"
+                             inputStyleClass="w-14 text-center" incrementButtonIcon="pi pi-plus"
+                             decrementButtonIcon="pi pi-minus" />
+              @if (gapChanged()) {
+                <p-button label="Enregistrer" size="small" [rounded]="true" [loading]="saving()" (onClick)="saveGap()" />
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="mt-2 px-4 text-[13px] leading-relaxed text-slate-500">
+        Dans l'app, une seule fenetre a la fois : la premiere invitation due dans cet ordre passe avant les autres (et
+        apres le guide de demarrage et les messages de l'equipe). Les emails et push partent aussi dans cet ordre ; la
+        suivante attend l'ecart choisi.
+      </p>
+    </section>
+
+    <!-- Reglages de l'invitation choisie -->
+    @switch (selected()) {
+      @case ('FIRST_SOLO') {
+        <admin-first-solo-invite (saved)="load()" />
+      }
+      @case ('INSTALL') {
+        <admin-install-invite (saved)="load()" />
+      }
+    }
+  } @else if (!error()) {
+    <p class="px-4 text-[15px] text-slate-500">Chargement…</p>
+  }
+</div>
