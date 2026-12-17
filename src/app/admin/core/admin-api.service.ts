@@ -27,6 +27,12 @@ import {
   InstallInviteView,
   InviteKind,
   InvitesOverview,
+  CorrectionConfig,
+  CorrectionQuiz,
+  CorrectionSubject,
+  CorrectionsOverview,
+  HomeTabSetting,
+  HomeTabsConfig,
   QuizNotifyKind,
   WithdrawalCodesConfig,
   UserResponse,
@@ -124,6 +130,24 @@ export class AdminApi {
   }
 
   /** Invitation au premier quiz solo : reglages, quiz possibles, statistiques. */
+  corrections(): Observable<CorrectionsOverview> {
+    return this.http.get<CorrectionsOverview>(`${this.base}/corrections`);
+  }
+
+  updateCorrections(config: CorrectionConfig): Observable<CorrectionConfig> {
+    return this.http.put<CorrectionConfig>(`${this.base}/corrections`, config);
+  }
+
+  updateCorrectionSubject(categoryId: number, showAnswer: boolean | null,
+                          showExplanation: boolean | null): Observable<CorrectionSubject> {
+    return this.http.put<CorrectionSubject>(`${this.base}/corrections/subjects/${categoryId}`,
+      { showAnswer, showExplanation });
+  }
+
+  updateCorrectionQuiz(quizId: number, answerFeedback: boolean | null): Observable<CorrectionQuiz> {
+    return this.http.put<CorrectionQuiz>(`${this.base}/corrections/quizzes/${quizId}`, { answerFeedback });
+  }
+
   invites(): Observable<InvitesOverview> {
     return this.http.get<InvitesOverview>(`${this.base}/invites`);
   }
@@ -159,6 +183,14 @@ export class AdminApi {
 
   playerApp(): Observable<PlayerAppConfig> {
     return this.http.get<PlayerAppConfig>(`${this.base}/player-app`);
+  }
+
+  homeTabs(): Observable<HomeTabsConfig> {
+    return this.http.get<HomeTabsConfig>(`${this.base}/player-app/home-tabs`);
+  }
+
+  updateHomeTabs(tabs: HomeTabSetting[], defaultTab: string): Observable<HomeTabsConfig> {
+    return this.http.put<HomeTabsConfig>(`${this.base}/player-app/home-tabs`, { tabs, defaultTab });
   }
 
   updatePlayerApp(config: PlayerAppConfig): Observable<PlayerAppConfig> {

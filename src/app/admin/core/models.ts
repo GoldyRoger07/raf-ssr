@@ -1513,3 +1513,57 @@ export interface FirstSoloInviteView {
   /** Mode abonnement allume : ni prix ni prime en solo, {prix} et {prime} restent vides. */
   subscriptionMode: boolean;
 }
+
+// --- Corrections montrees au joueur -----------------------------------------------
+
+export interface CorrectionConfig {
+  practiceShowAnswer: boolean;
+  practiceShowExplanation: boolean;
+  soloAnswerFeedback: boolean;
+}
+
+/** Sujet d'entrainement ; null = valeur globale. */
+export interface CorrectionSubject {
+  categoryId: number;
+  name: string;
+  active: boolean;
+  showAnswer: boolean | null;
+  showExplanation: boolean | null;
+}
+
+/** Quiz solo ; answerFeedback null = valeur globale. */
+export interface CorrectionQuiz {
+  quizId: number;
+  title: string;
+  status: string;
+  playMode: 'BATCH' | 'SEQUENTIAL';
+  antiFraud: boolean;
+  answerFeedback: boolean | null;
+}
+
+export interface CorrectionsOverview {
+  config: CorrectionConfig;
+  antiFraudAllPlayers: boolean;
+  feedbackPauseMs: number;
+  subjects: CorrectionSubject[];
+  quizzes: CorrectionQuiz[];
+}
+
+// --- Onglets de l'accueil de l'app joueur ---------------------------------------
+
+/** labelFr / labelHt null = nom par defaut (defaultLabel et sa traduction). */
+export interface HomeTabSetting {
+  key: string;
+  defaultLabel: string;
+  labelFr: string | null;
+  labelHt: string | null;
+  icon: string;
+  defaultIcon: string;
+  visible: boolean;
+}
+
+export interface HomeTabsConfig {
+  tabs: HomeTabSetting[];
+  defaultTab: string;
+  icons: string[];
+}

@@ -10,6 +10,7 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AdminApi } from '../../core/admin-api.service';
 import { errorMessage } from '../../core/api';
 import { PlayerAppConfig, SoloCashbackConfig } from '../../core/models';
+import HomeTabs from './home-tabs/home-tabs';
 
 /**
  * Comportements de l'app joueur pilotes depuis le back-office. Chaque interrupteur
@@ -18,7 +19,7 @@ import { PlayerAppConfig, SoloCashbackConfig } from '../../core/models';
  */
 @Component({
   selector: 'admin-player-app',
-  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, MessageModule, ToggleSwitchModule],
+  imports: [FormsModule, ButtonModule, CheckboxModule, InputNumberModule, MessageModule, ToggleSwitchModule, HomeTabs],
   templateUrl: './player-app.html',
 })
 export default class PlayerApp {

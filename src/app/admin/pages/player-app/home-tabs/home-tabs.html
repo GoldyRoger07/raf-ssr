@@ -1,0 +1,112 @@
+<admin-game-icon-defs />
+<section class="max-w-3xl rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+  <div class="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+    <i class="pi pi-th-large text-2xl text-orange-500"></i>
+    <div class="flex-1">
+      <h2 class="font-semibold">Onglets de l'accueil</h2>
+      <p class="text-sm text-slate-500">
+        Nom (francais et kreyol), icone, ordre, affiche ou cache, et l'onglet ouvert a l'arrivee.
+      </p>
+    </div>
+  </div>
+
+  @if (saved()) {
+    <!-- Apercu, comme dans l'app -->
+    <div class="border-b border-slate-100 bg-amber-50/60 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/40">
+      <p class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Apercu</p>
+      @if (preview().length > 1) {
+        <div class="grid gap-2" [style.grid-template-columns]="'repeat(' + preview().length + ', minmax(0, 1fr))'">
+          @for (tab of preview(); track tab.key) {
+            <div class="flex min-w-0 items-center justify-center gap-1.5 rounded-2xl border-[3px] px-2 py-2 text-[14px] font-semibold"
+                 [class]="tab.key === defaultTab()
+                   ? 'border-white bg-gradient-to-b from-orange-300 to-orange-500 text-white shadow-[0_4px_0_#b86a00]'
+                   : 'border-amber-200 bg-white text-slate-600 shadow-[0_4px_0_#ffcf7a] dark:bg-slate-900 dark:text-slate-300'">
+              <admin-game-icon [name]="tab.icon" [size]="22" />
+              <span class="truncate">{{ label(tab) }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-slate-600 dark:text-slate-300">
+          Un seul onglet affiche : l'app ne montre pas de barre d'onglets, seulement son contenu.
+        </p>
+      }
+    </div>
+
+    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+      @for (tab of tabs(); track tab.key; let i = $index; let first = $first; let last = $last) {
+        <li class="px-5 py-4" [class.opacity-60]="!tab.visible">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-col">
+              <p-button icon="pi pi-chevron-up" [text]="true" severity="secondary" size="small" [disabled]="first || saving()"
+                        (onClick)="move(i, -1)" [ariaLabel]="'Monter ' + tab.defaultLabel" />
+              <p-button icon="pi pi-chevron-down" [text]="true" severity="secondary" size="small" [disabled]="last || saving()"
+                        (onClick)="move(i, 1)" [ariaLabel]="'Descendre ' + tab.defaultLabel" />
+            </div>
+            <button type="button" class="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 hover:border-orange-400 dark:border-slate-700"
+                    [attr.aria-label]="'Changer l\'icone de ' + tab.defaultLabel" [attr.aria-expanded]="picking() === tab.key"
+                    (click)="picking.set(picking() === tab.key ? null : tab.key)">
+              <admin-game-icon [name]="tab.icon" [size]="32" />
+            </button>
+            <div class="min-w-40 flex-1">
+              <p class="font-medium">{{ tab.defaultLabel }}</p>
+              <p class="text-xs text-slate-500">Nom par defaut · onglet « {{ tab.key }} »</p>
+            </div>
+            <label class="flex items-center gap-2 text-sm">
+              <input type="radio" name="home-default" [value]="tab.key" [disabled]="!tab.visible || saving()"
+                     [ngModel]="defaultTab()" (ngModelChange)="defaultTab.set($event)" />
+              Ouvert a l'arrivee
+            </label>
+            <div class="flex items-center gap-2">
+              <p-toggleswitch [inputId]="'home-tab-' + tab.key" [ngModel]="tab.visible"
+                              [disabled]="saving() || (tab.visible && visibleCount() === 1)"
+                              (ngModelChange)="patch(tab.key, { visible: $event })" />
+              <label [for]="'home-tab-' + tab.key" class="w-14 text-sm font-medium">{{ tab.visible ? 'Affiche' : 'Cache' }}</label>
+            </div>
+          </div>
+
+          @if (picking() === tab.key) {
+            <div class="mt-3 grid grid-cols-8 gap-1.5 rounded-xl bg-slate-50 p-2 sm:grid-cols-12 dark:bg-slate-800/60"
+                 role="listbox" [attr.aria-label]="'Icone de ' + tab.defaultLabel">
+              @for (icon of saved()!.icons; track icon) {
+                <button type="button" role="option" class="flex aspect-square items-center justify-center rounded-lg border-2"
+                        [class]="icon === tab.icon ? 'border-orange-500 bg-white dark:bg-slate-900' : 'border-transparent hover:bg-white dark:hover:bg-slate-900'"
+                        [attr.aria-selected]="icon === tab.icon" [title]="iconNames[icon] ?? icon"
+                        [attr.aria-label]="iconNames[icon] ?? icon" (click)="pickIcon(tab.key, icon)">
+                  <admin-game-icon [name]="icon" [size]="28" />
+                </button>
+              }
+            </div>
+            @if (tab.icon !== tab.defaultIcon) {
+              <button type="button" class="mt-1 text-xs text-primary underline" (click)="pickIcon(tab.key, tab.defaultIcon)">
+                Revenir a l'icone par defaut
+              </button>
+            }
+          }
+
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <label class="block text-sm">
+              <span class="mb-1 block text-slate-500">Nom en francais</span>
+              <input pInputText class="w-full" [maxlength]="maxLength" [placeholder]="tab.defaultLabel" [disabled]="saving()"
+                     [ngModel]="tab.labelFr ?? ''" (ngModelChange)="patch(tab.key, { labelFr: $event })" />
+            </label>
+            <label class="block text-sm">
+              <span class="mb-1 block text-slate-500">Nom en kreyol</span>
+              <input pInputText class="w-full" [maxlength]="maxLength" placeholder="Traduction du nom par defaut" [disabled]="saving()"
+                     [ngModel]="tab.labelHt ?? ''" (ngModelChange)="patch(tab.key, { labelHt: $event })" />
+            </label>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+      <p class="flex-1 text-sm text-slate-500">
+        Vide = nom par defaut. Cacher un onglet n'enleve que l'onglet : ses quiz restent ouverts par lien, notification ou
+        invitation. En mode abonnement, l'Entrainement reste cache.
+      </p>
+      <p-button label="Annuler" [text]="true" severity="secondary" [disabled]="!dirty() || saving()" (onClick)="reset()" />
+      <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" [disabled]="!dirty()" (onClick)="save()" />
+    </div>
+  }
+</section>

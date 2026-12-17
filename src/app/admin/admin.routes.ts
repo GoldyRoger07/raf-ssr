@@ -208,6 +208,12 @@ export default [
             canActivate: [adminGuard],
             loadComponent: () => import('./pages/invitations/invitations'),
           },
+          {
+            path: 'corrections',
+            title: 'Corrections - RAF Admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/corrections/corrections'),
+          },
           // Ancienne adresse de l'invitation au 1er quiz solo, avant l'ecran commun.
           { path: 'invitation-premier-quiz', redirectTo: 'invitations' },
           {

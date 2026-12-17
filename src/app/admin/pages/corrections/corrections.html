@@ -1,0 +1,171 @@
+<div class="mx-auto max-w-5xl pb-16">
+  <header class="mb-8">
+    <h1 class="text-3xl font-bold tracking-tight">Corrections</h1>
+    <p class="mt-1 text-[15px] text-slate-500">
+      Ce que le joueur voit apres chaque question : bonne reponse et explication a l'entrainement, juste ou faux en solo.
+    </p>
+  </header>
+
+  @if (error(); as message) {
+    <p-message severity="error" [text]="message" styleClass="mb-6" />
+  }
+
+  @if (overview(); as o) {
+    <!-- Entrainement -->
+    <section class="mb-10">
+      <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Entrainement</h2>
+      <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <div class="flex items-center gap-4 px-4 py-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white">
+              <i class="pi pi-check text-sm"></i>
+            </span>
+            <label for="corr-answer" class="flex-1">
+              <span class="block text-[15px] font-medium">Montrer la bonne reponse</span>
+              <span class="block text-[13px] text-slate-500">
+                Coupe : le joueur voit seulement si sa reponse est juste ou fausse.
+              </span>
+            </label>
+            <p-toggleswitch inputId="corr-answer" [ngModel]="o.config.practiceShowAnswer" [disabled]="busy()"
+                            (ngModelChange)="setGlobal('practiceShowAnswer', $event)" />
+          </div>
+          <div class="flex items-center gap-4 px-4 py-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white">
+              <i class="pi pi-info-circle text-sm"></i>
+            </span>
+            <label for="corr-explanation" class="flex-1">
+              <span class="block text-[15px] font-medium">Montrer l'explication</span>
+              <span class="block text-[13px] text-slate-500">Le texte « Explication » de la question, s'il y en a un.</span>
+            </label>
+            <p-toggleswitch inputId="corr-explanation" [ngModel]="o.config.practiceShowExplanation" [disabled]="busy()"
+                            (ngModelChange)="setGlobal('practiceShowExplanation', $event)" />
+          </div>
+        </div>
+      </div>
+      <p class="mt-2 px-4 text-[13px] text-slate-500">Valeurs des sujets sans reglage propre.</p>
+
+      @if (o.subjects.length) {
+        <h3 class="mb-2 mt-6 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Par sujet</h3>
+        <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <table class="w-full text-[14px]">
+            <thead>
+              <tr class="text-left text-[12px] uppercase tracking-wide text-slate-500">
+                <th class="px-4 py-2.5 font-medium">Sujet</th>
+                <th class="px-4 py-2.5 font-medium">Bonne reponse</th>
+                <th class="px-4 py-2.5 font-medium">Explication</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              @for (s of o.subjects; track s.categoryId) {
+                <tr>
+                  <td class="px-4 py-2.5">
+                    {{ s.name }}
+                    @if (!s.active) {
+                      <span class="ml-1 text-[12px] text-slate-400">(inactif)</span>
+                    }
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <select class="rounded-lg border border-slate-200 bg-transparent px-2 py-1 dark:border-slate-700"
+                            [attr.aria-label]="'Bonne reponse, ' + s.name" [disabled]="busy()"
+                            [ngModel]="own(s.showAnswer)" (ngModelChange)="setSubject(s, 'showAnswer', $event)">
+                      <option value="">Globale ({{ yesNo(o.config.practiceShowAnswer) }})</option>
+                      <option value="true">Oui</option>
+                      <option value="false">Non</option>
+                    </select>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <select class="rounded-lg border border-slate-200 bg-transparent px-2 py-1 dark:border-slate-700"
+                            [attr.aria-label]="'Explication, ' + s.name" [disabled]="busy()"
+                            [ngModel]="own(s.showExplanation)" (ngModelChange)="setSubject(s, 'showExplanation', $event)">
+                      <option value="">Globale ({{ yesNo(o.config.practiceShowExplanation) }})</option>
+                      <option value="true">Oui</option>
+                      <option value="false">Non</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Solo -->
+    <section class="mb-10">
+      <h2 class="mb-2 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Quiz solo</h2>
+      <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+        <div class="flex items-center gap-4 px-4 py-3.5">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+            <i class="pi pi-trophy text-sm"></i>
+          </span>
+          <label for="corr-solo" class="flex-1">
+            <span class="block text-[15px] font-medium">Juste ou faux apres chaque question</span>
+            <span class="block text-[13px] text-slate-500">
+              En couleurs, sans texte : le choix du joueur passe au vert ou au rouge, halo sur le bord de l'ecran, une
+              pastille par question et une flamme pour les series. Jamais la bonne reponse. La question suivante part
+              {{ pauseSeconds() }} s plus tard, sans prendre sur son chrono.
+            </span>
+          </label>
+          <p-toggleswitch inputId="corr-solo" [ngModel]="o.config.soloAnswerFeedback" [disabled]="busy()"
+                          (ngModelChange)="setGlobal('soloAnswerFeedback', $event)" />
+        </div>
+      </div>
+      <p class="mt-2 px-4 text-[13px] text-slate-500">
+        Jamais pour une partie visee par l'<a routerLink="/admin/anti-fraude" class="text-primary underline">anti-fraude</a>
+        (case du quiz, liste ou « pour tous ») : le sans-faute casse a la fin se verrait. Ni pour un quiz en soumission
+        en une fois. Les parties deja lancees gardent leur reglage.
+      </p>
+      @if (o.antiFraudAllPlayers) {
+        <p-message severity="warn" styleClass="mt-3"
+                   text="L'anti-fraude « pour tous les joueurs » est active : aucun joueur ne voit juste ou faux en solo." />
+      }
+
+      @if (o.quizzes.length) {
+        <h3 class="mb-2 mt-6 px-4 text-xs font-medium uppercase tracking-wide text-slate-500">Par quiz</h3>
+        <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-slate-900 dark:ring-white/10">
+          <table class="w-full text-[14px]">
+            <thead>
+              <tr class="text-left text-[12px] uppercase tracking-wide text-slate-500">
+                <th class="px-4 py-2.5 font-medium">Quiz</th>
+                <th class="px-4 py-2.5 font-medium">Juste / faux</th>
+                <th class="px-4 py-2.5 font-medium">Le joueur voit</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              @for (q of o.quizzes; track q.quizId) {
+                <tr>
+                  <td class="px-4 py-2.5">
+                    {{ q.title }}
+                    <span class="ml-1 text-[12px] text-slate-400">{{ q.status }}</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <select class="rounded-lg border border-slate-200 bg-transparent px-2 py-1 dark:border-slate-700"
+                            [attr.aria-label]="'Juste ou faux, ' + q.title" [disabled]="busy()"
+                            [ngModel]="own(q.answerFeedback)" (ngModelChange)="setQuiz(q, $event)">
+                      <option value="">Globale ({{ yesNo(o.config.soloAnswerFeedback) }})</option>
+                      <option value="true">Oui</option>
+                      <option value="false">Non</option>
+                    </select>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    @let effect = quizEffect(q);
+                    <span class="inline-flex items-center gap-1.5 text-[13px]"
+                          [class]="effect.on ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500'">
+                      <span class="h-1.5 w-1.5 rounded-full" [class]="effect.on ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                      {{ effect.why }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <p class="px-4 text-[13px] text-slate-500">
+      Quiz de groupe : inchanges. Le joueur voit juste ou faux question par question a la cloture du quiz, sans la
+      bonne reponse.
+    </p>
+  }
+</div>
